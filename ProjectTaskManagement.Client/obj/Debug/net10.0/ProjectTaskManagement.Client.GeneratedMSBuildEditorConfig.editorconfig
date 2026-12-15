@@ -93,6 +93,10 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYXNzd29yZENoYW5nZUd1YXJkLnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Workspace/ProjectDetailsModal.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xXb3Jrc3BhY2VcUHJvamVjdERldGFpbHNNb2RhbC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
 [C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Workspace/TaskCommentsModal.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xXb3Jrc3BhY2VcVGFza0NvbW1lbnRzTW9kYWwucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 

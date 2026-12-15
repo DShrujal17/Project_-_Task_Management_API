@@ -43,11 +43,19 @@
                    @bind="searchTerm"
                    @bind:event="oninput" />
 
-            <select class="admin-filter-select" @bind="statusFilter">
+            <select class="admin-filter-select" @bind="statusFilter" aria-label="Filter by status">
                 <option value="">All Statuses</option>
                 @foreach (var status in DistinctStatuses)
                 {
                     <option value="@status">@status</option>
+                }
+            </select>
+
+            <select class="admin-filter-select" @bind="managerFilter" aria-label="Filter by manager">
+                <option value="">All Managers</option>
+                @foreach (var manager in DistinctManagers)
+                {
+                    <option value="@manager">@manager</option>
                 }
             </select>
         </div>
@@ -87,7 +95,12 @@
                             <tr>
                                 <td class="small" style="color: var(--text-muted);">#@project.Id</td>
                                 <td>
-                                    <div class="fw-semibold">@project.Name</div>
+                                    <button type="button"
+                                            class="btn btn-link p-0 text-start fw-semibold text-decoration-none"
+                                            style="color: var(--forest-green);"
+                                            @onclick="() => OpenDetailsModal(project)">
+                                        @project.Name
+                                    </button>
                                     @if (!string.IsNullOrWhiteSpace(project.Description))
                                     {
                                         <div class="small text-truncate" style="color: var(--text-muted); max-width: 250px;">
@@ -124,6 +137,9 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="d-inline-flex align-items-center gap-1">
+                                        <button type="button" class="btn-action-sm" @onclick="() => OpenDetailsModal(project)">
+                                            Details
+                                        </button>
                                         <button type="button" class="btn-action-sm" @onclick="() => OpenEditModal(project)">
                                             Edit
                                         </button>
@@ -164,6 +180,12 @@
                      OnClose="() => membersOpen = false"
                      OnMembersChanged="LoadProjectsAsync" />
 
+<ProjectDetailsModal IsOpen="@detailsOpen"
+                     Project="@selectedDetailsProject"
+                     OnClose="() => detailsOpen = false"
+                     OnEditRequested="HandleEditFromDetails"
+                     OnManageMembersRequested="HandleManageMembersFromDetails" />
+
 @code {
     private readonly List<ProjectModel> projects = [];
     private readonly List<UserProfileModel> users = [];
@@ -174,6 +196,7 @@
     private string? successMessage;
     private string searchTerm = string.Empty;
     private string statusFilter = string.Empty;
+    private string managerFilter = string.Empty;
 
     private bool editorOpen;
     private ProjectModel? editingProject;
@@ -181,6 +204,9 @@
 
     private bool membersOpen;
     private ProjectModel? selectedMembersProject;
+
+    private bool detailsOpen;
+    private ProjectModel? selectedDetailsProject;
 
     private IReadOnlyList<string> DistinctStatuses =>
         projects
@@ -190,6 +216,14 @@
             .OrderBy(s => s)
             .ToList();
 
+    private IReadOnlyList<string> DistinctManagers =>
+        projects
+            .Select(p => p.CreatedByName)
+            .Where(m => !string.IsNullOrWhiteSpace(m))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(m => m)
+            .ToList();
+
     private IReadOnlyList<ProjectModel> FilteredProjects =>
         projects.Where(p =>
             (string.IsNullOrWhiteSpace(searchTerm) ||
@@ -197,7 +231,9 @@
              (!string.IsNullOrWhiteSpace(p.Description) && p.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) ||
              p.CreatedByName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
             (string.IsNullOrWhiteSpace(statusFilter) ||
-             p.Status.Equals(statusFilter, StringComparison.OrdinalIgnoreCase))
+             p.Status.Equals(statusFilter, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(managerFilter) ||
+             p.CreatedByName.Equals(managerFilter, StringComparison.OrdinalIgnoreCase))
         ).ToList();
 
     protected override async Task OnInitializedAsync()
@@ -281,6 +317,24 @@
     {
         selectedMembersProject = project;
         membersOpen = true;
+    }
+
+    private void OpenDetailsModal(ProjectModel project)
+    {
+        selectedDetailsProject = project;
+        detailsOpen = true;
+    }
+
+    private void HandleEditFromDetails(ProjectModel project)
+    {
+        detailsOpen = false;
+        OpenEditModal(project);
+    }
+
+    private void HandleManageMembersFromDetails(ProjectModel project)
+    {
+        detailsOpen = false;
+        OpenMembersModal(project);
     }
 
     private async Task HandleProjectSavedAsync(ProjectModel savedProject)

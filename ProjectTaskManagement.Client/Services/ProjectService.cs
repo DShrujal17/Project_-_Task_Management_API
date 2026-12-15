@@ -5,7 +5,9 @@ namespace ProjectTaskManagement.Client.Services;
 public interface IProjectService
 {
     Task<ApiResult<IReadOnlyList<ProjectModel>>> GetProjectsAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult<ProjectModel>> GetProjectByIdAsync(int id, CancellationToken cancellationToken = default);
     Task<ApiResult<IReadOnlyList<ProjectProgressModel>>> GetProjectsProgressAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult<ProjectProgressModel>> GetProjectProgressByIdAsync(int projectId, CancellationToken cancellationToken = default);
     Task<ApiResult<ProjectModel>> CreateProjectAsync(CreateProjectModel request, CancellationToken cancellationToken = default);
     Task<ApiResult<ProjectModel>> UpdateProjectAsync(int id, UpdateProjectModel request, CancellationToken cancellationToken = default);
     Task<ApiResult> DeleteProjectAsync(int id, CancellationToken cancellationToken = default);
@@ -28,9 +30,19 @@ public class ProjectService : IProjectService
         return _apiClient.GetAsync<IReadOnlyList<ProjectModel>>("api/projects", cancellationToken);
     }
 
+    public Task<ApiResult<ProjectModel>> GetProjectByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return _apiClient.GetAsync<ProjectModel>($"api/projects/{id}", cancellationToken);
+    }
+
     public Task<ApiResult<IReadOnlyList<ProjectProgressModel>>> GetProjectsProgressAsync(CancellationToken cancellationToken = default)
     {
         return _apiClient.GetAsync<IReadOnlyList<ProjectProgressModel>>("api/projects/progress", cancellationToken);
+    }
+
+    public Task<ApiResult<ProjectProgressModel>> GetProjectProgressByIdAsync(int projectId, CancellationToken cancellationToken = default)
+    {
+        return _apiClient.GetAsync<ProjectProgressModel>($"api/projects/{projectId}/progress", cancellationToken);
     }
 
     public Task<ApiResult<ProjectModel>> CreateProjectAsync(
