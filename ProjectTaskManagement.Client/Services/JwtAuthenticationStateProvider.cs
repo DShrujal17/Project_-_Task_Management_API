@@ -40,6 +40,21 @@ public class JwtAuthenticationStateProvider : AuthenticationStateProvider
         NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(BuildPrincipal(session))));
     }
 
+    public async Task UpdateCurrentUserAsync(UserProfileModel updatedUser)
+    {
+        var session = await _authStorage.GetSessionAsync();
+        if (session is null)
+        {
+            return;
+        }
+
+        session.User = updatedUser;
+        session.MustChangePassword = updatedUser.MustChangePassword;
+
+        await _authStorage.SaveSessionAsync(session);
+        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(BuildPrincipal(session))));
+    }
+
     public async Task MarkUserLoggedOutAsync()
     {
         await _authStorage.ClearSessionAsync();

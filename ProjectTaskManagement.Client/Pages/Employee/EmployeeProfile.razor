@@ -9,74 +9,185 @@
 
 <div class="d-flex flex-column gap-4">
     <section class="admin-glass-card p-3 p-md-4">
-        <div class="oat-pill mb-2">
-            <span class="tomato-dot"></span>
-            <span>Employee Account</span>
+        <div class="admin-section-header">
+            <div>
+                <div class="oat-pill mb-2">
+                    <span class="tomato-dot"></span>
+                    <span>Employee Account</span>
+                </div>
+                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">My Profile</h1>
+                <p class="small mb-0" style="color: var(--text-muted);">
+                    View your account details and update your editable personal information.
+                </p>
+            </div>
+            <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadProfileAsync" disabled="@(isLoading || isSaving)">
+                @(isLoading ? "Refreshing..." : "Refresh")
+            </button>
         </div>
-        <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">My Profile</h1>
-        <p class="small mb-0" style="color: var(--text-muted);">
-            Account details retrieved directly from the authenticated API profile endpoint.
-        </p>
     </section>
 
     <StatusAlert Message="@errorMessage" IsError="true" />
+    <StatusAlert Message="@successMessage" IsError="false" />
 
     @if (isLoading)
     {
         <div class="admin-glass-card p-4">
-            <LoadingSpinner Message="Loading profile..." />
+            <LoadingSpinner Message="Loading your profile details..." />
         </div>
     }
     else if (profile is not null)
     {
-        <section class="admin-glass-card p-4" style="max-width: 720px;">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-3" style="border-bottom: 1px solid rgba(35, 75, 56, 0.12);">
-                <div>
-                    <h2 class="h4 fw-bold mb-1" style="color: var(--forest-green);">@profile.FullName</h2>
-                    <div class="small" style="color: var(--text-muted);">@profile.Email</div>
-                </div>
-                <span class="status-pill badge-oat">@profile.Role</span>
+        <div class="row g-4 align-items-stretch">
+            <!-- Account Overview Card -->
+            <div class="col-lg-5 d-flex">
+                <section class="admin-glass-card p-4 w-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center gap-3 pb-3 mb-3" style="border-bottom: 1px solid rgba(35, 75, 56, 0.12);">
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-4 fw-bold flex-shrink-0"
+                                 style="width: 56px; height: 56px; background: var(--forest-green); color: var(--oat-milk); font-size: 1.15rem; box-shadow: 0 10px 20px rgba(35, 75, 56, 0.18);">
+                                @GetInitials(profile.FullName)
+                            </div>
+                            <div style="min-width: 0;">
+                                <h2 class="h5 fw-bold mb-1 text-truncate" style="color: var(--forest-green);">@profile.FullName</h2>
+                                <div class="small text-truncate" style="color: var(--text-muted);">@profile.Email</div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <div class="small fw-semibold mb-1" style="color: var(--text-muted);">User ID</div>
+                                <div class="fw-semibold">#@profile.Id</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Role</div>
+                                <span class="status-pill badge-oat">@profile.Role</span>
+                            </div>
+                            <div class="col-6">
+                                <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Account Status</div>
+                                <span class="status-pill @(profile.IsActive ? "badge-forest-soft" : "badge-tomato-soft")">
+                                    @(profile.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Password Policy</div>
+                                <span class="status-pill @(profile.MustChangePassword ? "badge-tomato-soft" : "badge-oat")">
+                                    @(profile.MustChangePassword ? "Change Required" : "Up to Date")
+                                </span>
+                            </div>
+                            <div class="col-12">
+                                <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Member Since</div>
+                                <div class="fw-semibold">@profile.CreatedAt.ToLocalTime().ToString("MMMM dd, yyyy")</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 pt-3" style="border-top: 1px solid rgba(35, 75, 56, 0.12);">
+                        <a class="btn-forest py-2 px-3" href="change-password">Change Password</a>
+                        <a class="btn-oat-outline py-2 px-3" href="employee/dashboard">Dashboard</a>
+                        <button type="button" class="btn-action-danger py-2 px-3" @onclick="HandleLogoutAsync" disabled="@isSaving">
+                            Logout
+                        </button>
+                    </div>
+                </section>
             </div>
 
-            <div class="row g-3 mb-4">
-                <div class="col-sm-6">
-                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">User ID</div>
-                    <div class="fw-semibold">#@profile.Id</div>
-                </div>
-                <div class="col-sm-6">
-                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Account Status</div>
-                    <span class="status-pill @(profile.IsActive ? "badge-forest-soft" : "badge-tomato-soft")">
-                        @(profile.IsActive ? "Active" : "Inactive")
-                    </span>
-                </div>
-                <div class="col-sm-6">
-                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Password Policy</div>
-                    <span class="status-pill @(profile.MustChangePassword ? "badge-tomato-soft" : "badge-oat")">
-                        @(profile.MustChangePassword ? "Change Required" : "Up to Date")
-                    </span>
-                </div>
-                <div class="col-sm-6">
-                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Member Since</div>
-                    <div class="fw-semibold">@profile.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</div>
-                </div>
-            </div>
+            <!-- Edit Profile Form Card -->
+            <div class="col-lg-7 d-flex">
+                <section class="admin-glass-card p-4 w-100">
+                    <div class="oat-pill mb-2">
+                        <span class="tomato-dot"></span>
+                        <span>Editable Details</span>
+                    </div>
+                    <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">Update Profile Information</h2>
+                    <p class="small mb-4" style="color: var(--text-muted);">
+                        Keep your display name and email address up to date. Your role and permissions remain managed by your Administrator.
+                    </p>
 
-            <div class="d-flex flex-wrap gap-2">
-                <a class="btn-forest py-2 px-3" href="change-password">Change Password</a>
-                <a class="btn-oat-outline py-2 px-3" href="employee/dashboard">Back to Dashboard</a>
-                <button type="button" class="btn-action-danger py-2 px-3" @onclick="HandleLogoutAsync">Logout</button>
+                    <EditForm Model="@editModel" OnValidSubmit="HandleUpdateProfileAsync">
+                        <DataAnnotationsValidator />
+
+                        <div class="mb-3">
+                            <label for="emp-profile-name" class="form-label small fw-semibold" style="color: var(--forest-green);">
+                                Full Name
+                            </label>
+                            <InputText id="emp-profile-name"
+                                       @bind-Value="editModel.FullName"
+                                       class="form-control admin-filter-input w-100"
+                                       placeholder="Enter your full name"
+                                       disabled="@isSaving" />
+                            <ValidationMessage For="@(() => editModel.FullName)" class="text-danger small mt-1 d-block" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="emp-profile-email" class="form-label small fw-semibold" style="color: var(--forest-green);">
+                                Email Address
+                            </label>
+                            <InputText id="emp-profile-email"
+                                       @bind-Value="editModel.Email"
+                                       class="form-control admin-filter-input w-100"
+                                       type="email"
+                                       placeholder="name@company.com"
+                                       disabled="@isSaving" />
+                            <ValidationMessage For="@(() => editModel.Email)" class="text-danger small mt-1 d-block" />
+                        </div>
+
+                        <!-- Read-only security fields -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <div class="p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Assigned Role (Read-only)</div>
+                                    <div class="fw-semibold small" style="color: var(--forest-green);">@profile.Role</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Access Status (Read-only)</div>
+                                    <div class="fw-semibold small" style="color: var(--forest-green);">@(profile.IsActive ? "Active Employee Access" : "Inactive")</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-end gap-2">
+                            <button type="button" class="btn-oat-outline py-2 px-3" @onclick="ResetForm" disabled="@isSaving">
+                                Reset
+                            </button>
+                            <button type="submit" class="btn-forest py-2 px-4" disabled="@isSaving">
+                                @if (isSaving)
+                                {
+                                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                    <span>Saving...</span>
+                                }
+                                else
+                                {
+                                    <span>Save Profile Changes</span>
+                                }
+                            </button>
+                        </div>
+                    </EditForm>
+                </section>
             </div>
-        </section>
+        </div>
     }
 </div>
 
 @code {
     private UserProfileModel? profile;
+    private UpdateProfileModel editModel = new();
     private bool isLoading = true;
+    private bool isSaving;
     private string? errorMessage;
+    private string? successMessage;
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadProfileAsync();
+    }
+
+    private async Task LoadProfileAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
         try
         {
             var result = await AuthService.GetCurrentUserAsync();
@@ -87,11 +198,78 @@
             }
 
             profile = result.Data;
+            PopulateEditForm(profile);
         }
         finally
         {
             isLoading = false;
         }
+    }
+
+    private async Task HandleUpdateProfileAsync()
+    {
+        if (profile is null)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        successMessage = null;
+        isSaving = true;
+
+        try
+        {
+            var result = await AuthService.UpdateCurrentUserProfileAsync(editModel);
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to update your profile.";
+                return;
+            }
+
+            profile = result.Data;
+            PopulateEditForm(profile);
+            successMessage = "Profile updated successfully.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void ResetForm()
+    {
+        errorMessage = null;
+        successMessage = null;
+
+        if (profile is not null)
+        {
+            PopulateEditForm(profile);
+        }
+    }
+
+    private void PopulateEditForm(UserProfileModel source)
+    {
+        editModel = new UpdateProfileModel
+        {
+            FullName = source.FullName,
+            Email = source.Email
+        };
+    }
+
+    private static string GetInitials(string fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            return "U";
+        }
+
+        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1)
+        {
+            return char.ToUpperInvariant(parts[0][0]).ToString();
+        }
+
+        return $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
     }
 
     private async Task HandleLogoutAsync()

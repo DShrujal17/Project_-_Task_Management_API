@@ -86,3 +86,15 @@ public class MessageResponseModel
 {
     public string Message { get; set; } = string.Empty;
 }
+
+public class UpdateProfileModel
+{
+    [Required(ErrorMessage = "Full name is required.")]
+    [StringLength(150, MinimumLength = 2, ErrorMessage = "Full name must be between 2 and 150 characters.")]
+    public string FullName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Email is required.")]
+    [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+    [StringLength(256, MinimumLength = 5, ErrorMessage = "Email must be between 5 and 256 characters.")]
+    public string Email { get; set; } = string.Empty;
+}

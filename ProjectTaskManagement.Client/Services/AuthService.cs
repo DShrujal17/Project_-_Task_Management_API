@@ -8,6 +8,7 @@ public interface IAuthService
     Task<ApiResult<LoginResultModel>> LoginAsync(LoginModel request, CancellationToken cancellationToken = default);
     Task<ApiResult<MessageResponseModel>> ChangePasswordAsync(ChangePasswordModel request, CancellationToken cancellationToken = default);
     Task<ApiResult<UserProfileModel>> GetCurrentUserAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult<UserProfileModel>> UpdateCurrentUserProfileAsync(UpdateProfileModel request, CancellationToken cancellationToken = default);
     Task LogoutAsync();
 }
 
@@ -77,6 +78,29 @@ public class AuthService : IAuthService
     public Task<ApiResult<UserProfileModel>> GetCurrentUserAsync(CancellationToken cancellationToken = default)
     {
         return _apiClient.GetAsync<UserProfileModel>("api/auth/me", cancellationToken);
+    }
+
+    public async Task<ApiResult<UserProfileModel>> UpdateCurrentUserProfileAsync(
+        UpdateProfileModel request,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = new UpdateProfileModel
+        {
+            FullName = request.FullName.Trim(),
+            Email = request.Email.Trim()
+        };
+
+        var result = await _apiClient.PutAsync<UpdateProfileModel, UserProfileModel>(
+            "api/auth/me",
+            payload,
+            cancellationToken);
+
+        if (result.IsSuccess && result.Data is not null)
+        {
+            await _authStateProvider.UpdateCurrentUserAsync(result.Data);
+        }
+
+        return result;
     }
 
     public async Task LogoutAsync()

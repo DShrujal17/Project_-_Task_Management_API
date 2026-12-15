@@ -1,4 +1,5 @@
 using ProjectTaskManagement.Core.Interfaces;
+using ProjectTaskManagement.Services.Common;
 using ProjectTaskManagement.Services.DTOs.Auth;
 using ProjectTaskManagement.Services.DTOs.Users;
 using ProjectTaskManagement.Services.Interfaces;
@@ -89,5 +90,35 @@ public class AuthService : IAuthService
         }
 
         return user.ToDto();
+    }
+
+    public async Task<ServiceResult<UserDto>> UpdateProfileAsync(
+        int currentUserId,
+        UpdateProfileRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userRepository.GetByIdForUpdateAsync(currentUserId, cancellationToken);
+        if (user is null)
+        {
+            return ServiceResult<UserDto>.Fail(ServiceErrorType.NotFound, "User not found.");
+        }
+
+        if (!user.IsActive)
+        {
+            return ServiceResult<UserDto>.Fail(ServiceErrorType.Forbidden, "User account is inactive.");
+        }
+
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        if (!string.Equals(user.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase) &&
+            await _userRepository.ExistsByEmailAsync(normalizedEmail, cancellationToken))
+        {
+            return ServiceResult<UserDto>.Fail(ServiceErrorType.Conflict, "A user with this email already exists.");
+        }
+
+        user.FullName = request.FullName.Trim();
+        user.Email = normalizedEmail;
+
+        await _userRepository.SaveChangesAsync(cancellationToken);
+        return ServiceResult<UserDto>.Success(user.ToDto());
     }
 }

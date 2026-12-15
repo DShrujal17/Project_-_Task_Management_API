@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProjectTaskManagement.API.Authorization;
+using ProjectTaskManagement.API.Extensions;
 using ProjectTaskManagement.API.Middleware;
 using ProjectTaskManagement.Services.DTOs.Auth;
 using ProjectTaskManagement.Services.DTOs.Users;
@@ -79,5 +80,25 @@ public class AuthController : ControllerBase
         }
 
         return Ok(user);
+    }
+
+    [HttpPut("me")]
+    [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateCurrentUserProfile(
+        [FromBody] UpdateProfileRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (!User.TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _authService.UpdateProfileAsync(userId, request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Data) : this.ToErrorActionResult(result);
     }
 }
