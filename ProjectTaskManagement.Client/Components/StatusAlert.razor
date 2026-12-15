@@ -1,7 +1,8 @@
 @if (!string.IsNullOrWhiteSpace(Message))
 {
-    <div class="alert @AlertCssClass" role="alert">
-        @Message
+    <div class="status-alert @AlertCssClass" role="alert">
+        <span class="status-alert-dot" aria-hidden="true"></span>
+        <span>@Message</span>
     </div>
 }
 
@@ -12,5 +13,5 @@
     [Parameter]
     public bool IsError { get; set; }
 
-    private string AlertCssClass => IsError ? "alert-danger" : "alert-success";
+    private string AlertCssClass => IsError ? "status-alert-error" : "status-alert-success";
 }

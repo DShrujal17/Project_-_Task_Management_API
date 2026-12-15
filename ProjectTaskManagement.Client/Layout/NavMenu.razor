@@ -1,3 +1,7 @@
+@using System.Security.Claims
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+
 <header class="forest-navbar-wrap">
     <nav class="container forest-navbar" aria-label="Primary navigation">
         <div class="d-flex align-items-center justify-content-between w-100">
@@ -23,18 +27,56 @@
                 <a class="forest-nav-link" href="/#what-is-it">About</a>
                 <a class="forest-nav-link" href="/#advantages">Advantages</a>
                 <a class="forest-nav-link" href="/#how-it-works">How It Works</a>
-                <a class="btn-nav-login ms-2" href="login">Login</a>
+
+                <AuthorizeView>
+                    <Authorized>
+                        <div class="user-session-pill ms-2">
+                            <span class="session-role-badge">@GetRoleLabel(context.User)</span>
+                            <span class="session-user-name">@GetDisplayName(context.User)</span>
+                        </div>
+                        @if (RequiresPasswordChange(context.User))
+                        {
+                            <a class="btn-nav-warning ms-2" href="change-password">Change Password</a>
+                        }
+                        <button type="button" class="btn-nav-login ms-2" @onclick="HandleLogoutAsync">
+                            Logout
+                        </button>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="btn-nav-login ms-2" href="login">Login</a>
+                    </NotAuthorized>
+                </AuthorizeView>
             </div>
         </div>
 
         @if (!collapseNavMenu)
         {
-            <div class="mobile-nav-drawer d-lg-none mt-3 pt-3" @onclick="CloseNavMenu">
-                <a class="mobile-nav-link" href="">Home</a>
-                <a class="mobile-nav-link" href="/#what-is-it">About</a>
-                <a class="mobile-nav-link" href="/#advantages">Advantages</a>
-                <a class="mobile-nav-link" href="/#how-it-works">How It Works</a>
-                <a class="btn-tomato-accent w-100 mt-2" href="login">Login</a>
+            <div class="mobile-nav-drawer d-lg-none mt-3 pt-3">
+                <a class="mobile-nav-link" href="" @onclick="CloseNavMenu">Home</a>
+                <a class="mobile-nav-link" href="/#what-is-it" @onclick="CloseNavMenu">About</a>
+                <a class="mobile-nav-link" href="/#advantages" @onclick="CloseNavMenu">Advantages</a>
+                <a class="mobile-nav-link" href="/#how-it-works" @onclick="CloseNavMenu">How It Works</a>
+
+                <AuthorizeView>
+                    <Authorized>
+                        <div class="mobile-session-box mt-2">
+                            <span class="session-role-badge">@GetRoleLabel(context.User)</span>
+                            <span class="session-user-name">@GetDisplayName(context.User)</span>
+                        </div>
+                        @if (RequiresPasswordChange(context.User))
+                        {
+                            <a class="btn-nav-warning text-center mt-2" href="change-password" @onclick="CloseNavMenu">
+                                Change Password
+                            </a>
+                        }
+                        <button type="button" class="btn-tomato-accent w-100 mt-2" @onclick="HandleLogoutAsync">
+                            Logout
+                        </button>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="btn-tomato-accent w-100 mt-2" href="login" @onclick="CloseNavMenu">Login</a>
+                    </NotAuthorized>
+                </AuthorizeView>
             </div>
         }
     </nav>
@@ -51,5 +93,32 @@
     private void CloseNavMenu()
     {
         collapseNavMenu = true;
+    }
+
+    private async Task HandleLogoutAsync()
+    {
+        collapseNavMenu = true;
+        await AuthService.LogoutAsync();
+        Navigation.NavigateTo("login");
+    }
+
+    private static string GetDisplayName(ClaimsPrincipal user)
+    {
+        return user.FindFirst(ClaimTypes.Name)?.Value
+            ?? user.FindFirst(ClaimTypes.Email)?.Value
+            ?? "Signed-in User";
+    }
+
+    private static string GetRoleLabel(ClaimsPrincipal user)
+    {
+        return user.FindFirst(ClaimTypes.Role)?.Value ?? "Member";
+    }
+
+    private static bool RequiresPasswordChange(ClaimsPrincipal user)
+    {
+        return string.Equals(
+            user.FindFirst("must_change_password")?.Value,
+            "true",
+            StringComparison.OrdinalIgnoreCase);
     }
 }

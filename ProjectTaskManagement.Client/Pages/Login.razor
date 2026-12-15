@@ -1,0 +1,206 @@
+@page "/login"
+@using System.Security.Claims
+@inject IAuthService AuthService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
+
+<PageTitle>Login - TaskFlow</PageTitle>
+
+<section class="login-section">
+    <div class="container">
+        <div class="row justify-content-center align-items-stretch g-4 g-lg-5">
+            <div class="col-lg-5 order-2 order-lg-1 d-flex">
+                <div class="forest-panel login-brand-panel w-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="brand-pill mb-4">
+                            <span class="tomato-dot"></span>
+                            <span>Secure Team Workspace</span>
+                        </div>
+
+                        <h2 class="brand-panel-title mb-3">
+                            Clarity for every project and every teammate.
+                        </h2>
+
+                        <p class="brand-panel-copy mb-4">
+                            Sign in with your organization credentials to manage projects, coordinate tasks, and keep deliverables moving on schedule.
+                        </p>
+
+                        <div class="role-chip-stack">
+                            <div class="role-chip">
+                                <span class="role-chip-badge">Admin</span>
+                                <span class="role-chip-text">System &amp; user governance across teams</span>
+                            </div>
+                            <div class="role-chip">
+                                <span class="role-chip-badge">Manager</span>
+                                <span class="role-chip-text">Project planning, assignments &amp; progress tracking</span>
+                            </div>
+                            <div class="role-chip">
+                                <span class="role-chip-badge">Employee</span>
+                                <span class="role-chip-text">Focused view of assigned tasks &amp; updates</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="brand-panel-footnote mt-4 pt-3">
+                        <span class="tomato-dot" aria-hidden="true"></span>
+                        <span>
+                            New accounts issued a temporary password are automatically guided to update it after signing in.
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 col-xl-5 order-1 order-lg-2 d-flex">
+                <div class="liquid-glass-light login-card w-100">
+                    <div class="oat-pill mb-3">
+                        <span class="tomato-dot"></span>
+                        <span>Account Sign In</span>
+                    </div>
+
+                    <h1 class="login-title mb-2">Welcome back</h1>
+                    <p class="login-subtitle mb-4">
+                        Enter your email address and password to access your workspace.
+                    </p>
+
+                    <StatusAlert Message="@errorMessage" IsError="true" />
+
+                    <div class="login-form">
+                        <EditForm Model="@loginModel" OnValidSubmit="HandleLoginAsync">
+                            <DataAnnotationsValidator />
+
+                            <div class="mb-3">
+                                <label for="login-email" class="login-label">Email address</label>
+                                <InputText id="login-email"
+                                           @bind-Value="loginModel.Email"
+                                           class="form-control glass-input"
+                                           type="email"
+                                           autocomplete="email"
+                                           placeholder="name@company.com"
+                                           disabled="@isSubmitting" />
+                                <ValidationMessage For="@(() => loginModel.Email)" class="field-validation" />
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="login-password" class="login-label">Password</label>
+                                <div class="password-input-wrap">
+                                    <InputText id="login-password"
+                                               @bind-Value="loginModel.Password"
+                                               class="form-control glass-input password-field"
+                                               type="@PasswordInputType"
+                                               autocomplete="current-password"
+                                               placeholder="Enter your password"
+                                               disabled="@isSubmitting" />
+                                    <button type="button"
+                                            class="password-toggle-btn"
+                                            @onclick="TogglePasswordVisibility"
+                                            aria-label="@PasswordToggleAriaLabel"
+                                            aria-pressed="@showPassword"
+                                            disabled="@isSubmitting">
+                                        @if (showPassword)
+                                        {
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                                                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                                                <line x1="1" y1="1" x2="23" y2="23" />
+                                            </svg>
+                                            <span>Hide</span>
+                                        }
+                                        else
+                                        {
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                                <circle cx="12" cy="12" r="3" />
+                                            </svg>
+                                            <span>Show</span>
+                                        }
+                                    </button>
+                                </div>
+                                <ValidationMessage For="@(() => loginModel.Password)" class="field-validation" />
+                            </div>
+
+                            <button type="submit" class="btn-forest w-100 login-submit-btn" disabled="@isSubmitting">
+                                @if (isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                    <span>Signing In...</span>
+                                }
+                                else
+                                {
+                                    <span>Login</span>
+                                    <span aria-hidden="true">→</span>
+                                }
+                            </button>
+                        </EditForm>
+                    </div>
+
+                    <div class="login-card-footer mt-4 pt-3">
+                        <a href="" class="back-home-link">
+                            <span aria-hidden="true">←</span>
+                            <span>Return to Home Page</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private readonly LoginModel loginModel = new();
+    private bool showPassword;
+    private bool isSubmitting;
+    private string? errorMessage;
+
+    private string PasswordInputType => showPassword ? "text" : "password";
+    private string PasswordToggleAriaLabel => showPassword ? "Hide password" : "Show password";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        if (authState.User.Identity?.IsAuthenticated != true)
+        {
+            return;
+        }
+
+        var mustChangePassword = string.Equals(
+            authState.User.FindFirst("must_change_password")?.Value,
+            "true",
+            StringComparison.OrdinalIgnoreCase);
+
+        Navigation.NavigateTo(mustChangePassword ? "change-password" : "", replace: true);
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
+
+    private async Task HandleLoginAsync()
+    {
+        errorMessage = null;
+        isSubmitting = true;
+
+        try
+        {
+            var result = await AuthService.LoginAsync(loginModel);
+
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Invalid email or password.";
+                return;
+            }
+
+            if (result.Data.MustChangePassword)
+            {
+                Navigation.NavigateTo("change-password", replace: true);
+                return;
+            }
+
+            Navigation.NavigateTo("", replace: true);
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

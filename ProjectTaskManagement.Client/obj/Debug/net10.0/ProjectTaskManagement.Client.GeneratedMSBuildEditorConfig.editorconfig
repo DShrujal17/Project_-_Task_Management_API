@@ -77,10 +77,6 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMb2FkaW5nU3Bpbm5lci5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/StatusAlert.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xTdGF0dXNBbGVydC5yYXpvcg==
-build_metadata.AdditionalFiles.CssScope = 
-
 [C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Pages/Home.razor]
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcSG9tZS5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
@@ -93,6 +89,10 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = X0ltcG9ydHMucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/StatusAlert.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xTdGF0dXNBbGVydC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-kv2u0lrhyv
+
 [C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Layout/MainLayout.razor]
 build_metadata.AdditionalFiles.TargetPath = TGF5b3V0XE1haW5MYXlvdXQucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = b-toa64bwc3o
@@ -100,3 +100,7 @@ build_metadata.AdditionalFiles.CssScope = b-toa64bwc3o
 [C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Layout/NavMenu.razor]
 build_metadata.AdditionalFiles.TargetPath = TGF5b3V0XE5hdk1lbnUucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = b-usrd5rjz11
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Pages/Login.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcTG9naW4ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-6e6sx9rcg4

@@ -121,3 +121,62 @@
     background: rgba(245, 240, 230, 0.12);
     color: #ffffff;
 }
+
+.user-session-pill[b-usrd5rjz11] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.34rem 0.78rem 0.34rem 0.42rem;
+    border-radius: 999px;
+    background: rgba(245, 240, 230, 0.14);
+    border: 1px solid rgba(245, 240, 230, 0.24);
+}
+
+.session-role-badge[b-usrd5rjz11] {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.16rem 0.55rem;
+    border-radius: 999px;
+    background: var(--tomato-red);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.session-user-name[b-usrd5rjz11] {
+    color: var(--oat-milk);
+    font-size: 0.85rem;
+    font-weight: 600;
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.btn-nav-warning[b-usrd5rjz11] {
+    padding: 0.44rem 0.95rem;
+    border-radius: 11px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: var(--tomato-red);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-nav-warning:hover[b-usrd5rjz11] {
+    background: #e95338;
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.mobile-session-box[b-usrd5rjz11] {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 10px;
+    background: rgba(245, 240, 230, 0.12);
+    border: 1px solid rgba(245, 240, 230, 0.2);
+}
