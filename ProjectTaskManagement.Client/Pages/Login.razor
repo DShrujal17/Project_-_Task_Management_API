@@ -190,6 +190,7 @@
         {
             var u when u.IsInRole(nameof(UserRole.Admin)) => "admin/dashboard",
             var u when u.IsInRole(nameof(UserRole.Manager)) => "manager/dashboard",
+            var u when u.IsInRole(nameof(UserRole.Employee)) => "employee/dashboard",
             _ => ""
         };
 
@@ -227,6 +228,7 @@
             {
                 UserRole.Admin => "admin/dashboard",
                 UserRole.Manager => "manager/dashboard",
+                UserRole.Employee => "employee/dashboard",
                 _ => ""
             };
 

@@ -56,4 +56,13 @@ public static class AdminFormatters
         task.DueDate.HasValue &&
         task.Status != TaskItemStatus.Completed &&
         task.DueDate.Value.Date < DateTime.UtcNow.Date;
+
+    public static IReadOnlyList<TaskItemStatus> GetAllowedEmployeeStatuses(TaskItemStatus current) => current switch
+    {
+        TaskItemStatus.ToDo => [TaskItemStatus.ToDo, TaskItemStatus.InProgress],
+        TaskItemStatus.InProgress => [TaskItemStatus.ToDo, TaskItemStatus.InProgress, TaskItemStatus.InReview],
+        TaskItemStatus.InReview => [TaskItemStatus.InProgress, TaskItemStatus.InReview, TaskItemStatus.Completed],
+        TaskItemStatus.Completed => [TaskItemStatus.Completed],
+        _ => [current]
+    };
 }

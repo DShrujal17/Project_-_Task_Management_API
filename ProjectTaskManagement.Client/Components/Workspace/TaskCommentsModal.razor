@@ -1,4 +1,6 @@
+@using System.Security.Claims
 @inject ITaskService TaskService
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
 @if (IsOpen && TaskItem is not null)
 {
@@ -62,12 +64,15 @@
                                         @comment.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm")
                                     </span>
                                 </div>
-                                <button type="button"
-                                        class="btn-action-danger"
-                                        disabled="@isBusy"
-                                        @onclick="() => HandleDeleteCommentAsync(comment.Id)">
-                                    Delete
-                                </button>
+                                @if (CanDeleteComment(comment))
+                                {
+                                    <button type="button"
+                                            class="btn-action-danger"
+                                            disabled="@isBusy"
+                                            @onclick="() => HandleDeleteCommentAsync(comment.Id)">
+                                        Delete
+                                    </button>
+                                }
                             </div>
                             <div class="small" style="color: var(--text-ink); white-space: pre-wrap;">@comment.Comment</div>
                         </div>
@@ -82,6 +87,8 @@
     private readonly List<TaskCommentModel> comments = [];
     private CreateTaskCommentModel commentModel = new();
     private int loadedTaskId;
+    private int currentUserId;
+    private bool canModerateComments;
     private bool isLoading;
     private bool isBusy;
     private string? errorMessage;
@@ -105,6 +112,11 @@
 
         if (loadedTaskId != TaskItem.Id)
         {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out currentUserId);
+            canModerateComments = authState.User.IsInRole(nameof(UserRole.Admin))
+                || authState.User.IsInRole(nameof(UserRole.Manager));
+
             loadedTaskId = TaskItem.Id;
             commentModel = new CreateTaskCommentModel();
             errorMessage = null;
@@ -193,6 +205,9 @@
             isBusy = false;
         }
     }
+
+    private bool CanDeleteComment(TaskCommentModel comment) =>
+        canModerateComments || (currentUserId > 0 && comment.UserId == currentUserId);
 
     private Task CloseAsync() => OnClose.InvokeAsync();
 }

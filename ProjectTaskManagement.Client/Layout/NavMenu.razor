@@ -44,6 +44,10 @@
                             {
                                 <a class="btn-nav-warning ms-2" href="manager/dashboard">Manager Dashboard</a>
                             }
+                            else if (context.User.IsInRole(nameof(UserRole.Employee)))
+                            {
+                                <a class="btn-nav-warning ms-2" href="employee/dashboard">Employee Dashboard</a>
+                            }
                             <a class="forest-nav-link" href="change-password">Change Password</a>
                         }
                         <div class="user-session-pill ms-2">
@@ -93,6 +97,12 @@
                             {
                                 <a class="btn-nav-warning text-center mt-2" href="manager/dashboard" @onclick="CloseNavMenu">
                                     Manager Dashboard
+                                </a>
+                            }
+                            else if (context.User.IsInRole(nameof(UserRole.Employee)))
+                            {
+                                <a class="btn-nav-warning text-center mt-2" href="employee/dashboard" @onclick="CloseNavMenu">
+                                    Employee Dashboard
                                 </a>
                             }
                             <a class="mobile-nav-link" href="change-password" @onclick="CloseNavMenu">
