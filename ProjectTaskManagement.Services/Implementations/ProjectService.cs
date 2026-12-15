@@ -153,6 +153,11 @@ public class ProjectService : IProjectService
         UserRole currentUserRole,
         CancellationToken cancellationToken = default)
     {
+        if (projectId <= 0)
+        {
+            return ServiceResult<IReadOnlyList<ProjectMemberDto>>.Fail(ServiceErrorType.Validation, "Project ID must be greater than zero.");
+        }
+
         var project = await _projectRepository.GetByIdAsync(projectId, cancellationToken);
         if (project is null)
         {
@@ -175,6 +180,11 @@ public class ProjectService : IProjectService
         AddProjectMemberRequestDto request,
         CancellationToken cancellationToken = default)
     {
+        if (projectId <= 0)
+        {
+            return ServiceResult<ProjectMemberDto>.Fail(ServiceErrorType.Validation, "Project ID must be greater than zero.");
+        }
+
         var project = await _projectRepository.GetByIdAsync(projectId, cancellationToken);
         if (project is null)
         {
@@ -223,6 +233,16 @@ public class ProjectService : IProjectService
         UserRole currentUserRole,
         CancellationToken cancellationToken = default)
     {
+        if (projectId <= 0)
+        {
+            return ServiceResult.Fail(ServiceErrorType.Validation, "Project ID must be greater than zero.");
+        }
+
+        if (memberUserId <= 0)
+        {
+            return ServiceResult.Fail(ServiceErrorType.Validation, "User ID must be greater than zero.");
+        }
+
         var project = await _projectRepository.GetByIdAsync(projectId, cancellationToken);
         if (project is null)
         {

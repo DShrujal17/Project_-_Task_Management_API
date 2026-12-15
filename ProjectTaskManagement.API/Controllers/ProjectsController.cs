@@ -109,6 +109,7 @@ public class ProjectsController : ControllerBase
 
     [HttpGet("{projectId:int}/members")]
     [ProducesResponseType(typeof(IReadOnlyList<ProjectMemberDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetProjectMembers(int projectId, CancellationToken cancellationToken)
@@ -151,6 +152,7 @@ public class ProjectsController : ControllerBase
     [HttpDelete("{projectId:int}/members/{userId:int}")]
     [Authorize(Policy = AuthorizationPolicies.ManagerOrAdmin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RemoveProjectMember(
