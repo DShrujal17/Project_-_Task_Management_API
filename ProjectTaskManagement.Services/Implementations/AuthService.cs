@@ -50,12 +50,32 @@ public class AuthService : IAuthService
         };
     }
 
-    public Task<bool> ChangePasswordAsync(
+    public async Task<bool> ChangePasswordAsync(
         int currentUserId,
         ChangePasswordRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException("Password change will be implemented in a subsequent task.");
+        if (string.Equals(request.NewPassword, request.CurrentPassword, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var user = await _userRepository.GetByIdForUpdateAsync(currentUserId, cancellationToken);
+        if (user is null || !user.IsActive)
+        {
+            return false;
+        }
+
+        if (!_passwordHasher.VerifyPassword(user, user.PasswordHash, request.CurrentPassword))
+        {
+            return false;
+        }
+
+        user.PasswordHash = _passwordHasher.HashPassword(user, request.NewPassword);
+        user.MustChangePassword = false;
+
+        await _userRepository.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     public async Task<UserDto?> GetCurrentUserAsync(

@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using ProjectTaskManagement.API.Middleware;
 using ProjectTaskManagement.Infrastructure;
 using ProjectTaskManagement.Services;
 
@@ -95,6 +96,7 @@ else
 }
 
 app.UseAuthentication();
+app.UseMiddleware<MustChangePasswordMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();
