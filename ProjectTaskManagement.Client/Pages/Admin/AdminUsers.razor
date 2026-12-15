@@ -110,7 +110,11 @@
                         {
                             <tr>
                                 <td class="small" style="color: var(--text-muted);">#@user.Id</td>
-                                <td class="fw-semibold">@user.FullName</td>
+                                <td>
+                                    <a href="@($"users/{user.Id}")" class="fw-semibold" style="color: var(--forest-green);">
+                                        @user.FullName
+                                    </a>
+                                </td>
                                 <td class="small">@user.Email</td>
                                 <td>
                                     <span class="status-pill @WorkspaceFormatters.GetRoleBadgeClass(user.Role)">@user.Role</span>
@@ -130,6 +134,7 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="d-inline-flex align-items-center gap-1">
+                                        <a class="btn-action-sm" href="@($"users/{user.Id}")">Details</a>
                                         <button type="button" class="btn-action-sm" @onclick="() => OpenEditModal(user)">
                                             Edit
                                         </button>

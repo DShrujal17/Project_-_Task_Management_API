@@ -1,5 +1,6 @@
 @using System.Security.Claims
 @inject ITaskService TaskService
+@inject IProjectService ProjectService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
 @if (IsOpen && TaskItem is not null)
@@ -114,8 +115,15 @@
         {
             var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
             int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out currentUserId);
-            canModerateComments = authState.User.IsInRole(nameof(UserRole.Admin))
-                || authState.User.IsInRole(nameof(UserRole.Manager));
+            var isAdmin = authState.User.IsInRole(nameof(UserRole.Admin));
+            var isManager = authState.User.IsInRole(nameof(UserRole.Manager));
+            canModerateComments = isAdmin;
+
+            if (!isAdmin && isManager && TaskItem.ProjectId > 0)
+            {
+                var projResult = await ProjectService.GetProjectByIdAsync(TaskItem.ProjectId);
+                canModerateComments = projResult.IsSuccess && projResult.Data?.CreatedById == currentUserId;
+            }
 
             loadedTaskId = TaskItem.Id;
             commentModel = new CreateTaskCommentModel();

@@ -185,7 +185,7 @@
                             {
                                 <tr>
                                     <td>
-                                        <div class="fw-semibold">@user.FullName</div>
+                                        <a href="@($"users/{user.Id}")" class="fw-semibold" style="color: var(--forest-green);">@user.FullName</a>
                                         <div class="small" style="color: var(--text-muted);">@user.Email</div>
                                     </td>
                                     <td>
@@ -283,7 +283,7 @@
 
                                 <tr>
                                     <td>
-                                        <div class="fw-semibold">@project.Name</div>
+                                        <a href="@($"projects/{project.Id}")" class="fw-semibold" style="color: var(--forest-green);">@project.Name</a>
                                         @if (!string.IsNullOrWhiteSpace(project.Description))
                                         {
                                             <div class="small text-truncate" style="color: var(--text-muted); max-width: 240px;">
@@ -314,6 +314,7 @@
                                     </td>
                                     <td class="text-end">
                                         <div class="d-inline-flex align-items-center gap-1">
+                                            <a class="btn-action-sm" href="@($"projects/{project.Id}")">Details</a>
                                             <button type="button" class="btn-action-sm" @onclick="() => OpenEditProjectModal(project)">
                                                 Edit
                                             </button>
@@ -377,7 +378,7 @@
                             {
                                 <tr>
                                     <td>
-                                        <div class="fw-semibold">@task.Title</div>
+                                        <a href="@($"tasks/{task.Id}")" class="fw-semibold" style="color: var(--forest-green);">@task.Title</a>
                                         @if (!string.IsNullOrWhiteSpace(task.Description))
                                         {
                                             <div class="small text-truncate" style="color: var(--text-muted); max-width: 240px;">
@@ -385,7 +386,9 @@
                                             </div>
                                         }
                                     </td>
-                                    <td class="small">@task.ProjectName</td>
+                                    <td class="small">
+                                        <a href="@($"projects/{task.ProjectId}")" style="color: var(--text-body);">@task.ProjectName</a>
+                                    </td>
                                     <td class="small">
                                         @if (string.IsNullOrWhiteSpace(task.AssignedToName))
                                         {

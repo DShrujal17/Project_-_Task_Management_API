@@ -1,13 +1,14 @@
 @page "/team"
+@page "/team/{ProjectId:int}"
 @layout WorkspaceLayout
-@attribute [Authorize(Roles = "Admin,Manager")]
+@attribute [Authorize]
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
 @inject IProjectService ProjectService
 @inject IUserService UserService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>Team Members - TaskFlow</PageTitle>
+<PageTitle>Team Details - TaskFlow</PageTitle>
 
 <div class="d-flex flex-column gap-4">
     <section class="admin-glass-card p-3 p-md-4">
@@ -17,11 +18,13 @@
                     <span class="tomato-dot"></span>
                     <span>Team Coordination</span>
                 </div>
-                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">Project Team Members</h1>
+                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">Project Team Details</h1>
                 <p class="small mb-0" style="color: var(--text-muted);">
                     @(isAdmin
-                        ? "Assign and manage project team memberships across all projects."
-                        : "Add employees to projects you own and oversee memberships across your authorized projects.")
+                        ? "View project teams and manage member assignments across all projects."
+                        : isManager
+                            ? "View project teams, add employees to projects you own, and coordinate project memberships."
+                            : "View teammates collaborating across projects you belong to.")
                 </p>
             </div>
             <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadTeamAsync" disabled="@isLoading">
@@ -33,18 +36,12 @@
     <StatusAlert Message="@errorMessage" IsError="true" />
     <StatusAlert Message="@successMessage" IsError="false" />
 
-    <!-- Add Member Panel -->
-    <section class="admin-glass-card p-3 p-md-4">
-        <h2 class="h6 fw-bold mb-3" style="color: var(--forest-green);">Add Member to a Project</h2>
+    @if ((isAdmin || isManager) && ManageableProjects.Count > 0)
+    {
+        <!-- Add Member Panel -->
+        <section class="admin-glass-card p-3 p-md-4">
+            <h2 class="h6 fw-bold mb-3" style="color: var(--forest-green);">Add Member to a Project</h2>
 
-        @if (ManageableProjects.Count == 0)
-        {
-            <div class="small" style="color: var(--text-muted);">
-                @(isAdmin ? "Create a project first before assigning team members." : "Create or own a project first before adding team members.")
-            </div>
-        }
-        else
-        {
             <div class="row g-2 align-items-end">
                 <div class="col-12 col-md-4">
                     <label for="team-target-project" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Project</label>
@@ -96,8 +93,45 @@
                     </button>
                 </div>
             </div>
-        }
-    </section>
+        </section>
+    }
+    else if (isManager && !isLoading)
+    {
+        <section class="admin-glass-card p-3 p-md-4">
+            <div class="small" style="color: var(--text-muted);">
+                You do not own any projects yet. Create a project or manage projects you own to add or remove team members.
+            </div>
+        </section>
+    }
+
+    @if (SelectedScopedProject is not null)
+    {
+        <section class="admin-glass-card p-3 p-md-4">
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="status-pill @WorkspaceFormatters.GetProjectStatusBadgeClass(SelectedScopedProject.Status)">
+                            @SelectedScopedProject.Status
+                        </span>
+                        <span class="status-pill badge-oat">@FilteredMemberships.Count Member@(FilteredMemberships.Count == 1 ? "" : "s")</span>
+                    </div>
+                    <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">@SelectedScopedProject.Name</h2>
+                    <div class="small" style="color: var(--text-muted);">
+                        Manager / Owner: <strong style="color: var(--forest-green);">@SelectedScopedProject.CreatedByName</strong>
+                        @if (!string.IsNullOrWhiteSpace(SelectedScopedProject.Description))
+                        {
+                            <span class="mx-2">•</span>
+                            <span>@SelectedScopedProject.Description</span>
+                        }
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                    <a href="@($"projects/{SelectedScopedProject.Id}")" class="btn-action-sm py-2 px-3">Project Details</a>
+                    <a href="@($"tasks?projectId={SelectedScopedProject.Id}")" class="btn-action-sm py-2 px-3">Project Tasks</a>
+                </div>
+            </div>
+        </section>
+    }
 
     <!-- Memberships Table -->
     <section class="admin-glass-card p-3 p-md-4">
@@ -139,7 +173,10 @@
                             <th>Role</th>
                             <th>Project</th>
                             <th>Joined</th>
-                            <th class="text-end">Action</th>
+                            @if (isAdmin || isManager)
+                            {
+                                <th class="text-end">Action</th>
+                            }
                         </tr>
                     </thead>
                     <tbody>
@@ -148,7 +185,16 @@
                             <tr>
                                 <td class="small" style="color: var(--text-muted);">#@row.Member.UserId</td>
                                 <td>
-                                    <div class="fw-semibold">@row.Member.FullName</div>
+                                    @if (isAdmin)
+                                    {
+                                        <a href="@($"users/{row.Member.UserId}")" class="fw-semibold" style="color: var(--forest-green);">
+                                            @row.Member.FullName
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <div class="fw-semibold">@row.Member.FullName</div>
+                                    }
                                     <div class="small" style="color: var(--text-muted);">@row.Member.Email</div>
                                 </td>
                                 <td>
@@ -162,32 +208,35 @@
                                 <td class="small" style="color: var(--text-muted); white-space: nowrap;">
                                     @row.Member.JoinedAt.ToLocalTime().ToString("MMM dd, yyyy")
                                 </td>
-                                <td class="text-end">
-                                    @if (row.CanManage)
-                                    {
-                                        @if (confirmRemoveKey == row.Key)
+                                @if (isAdmin || isManager)
+                                {
+                                    <td class="text-end">
+                                        @if (row.CanManage)
                                         {
-                                            <div class="d-inline-flex gap-1">
-                                                <button type="button" class="btn-action-danger" disabled="@isBusy" @onclick="() => ConfirmRemoveAsync(row)">
-                                                    Confirm
+                                            @if (confirmRemoveKey == row.Key)
+                                            {
+                                                <div class="d-inline-flex gap-1">
+                                                    <button type="button" class="btn-action-danger" disabled="@isBusy" @onclick="() => ConfirmRemoveAsync(row)">
+                                                        Confirm
+                                                    </button>
+                                                    <button type="button" class="btn-action-sm" disabled="@isBusy" @onclick="() => confirmRemoveKey = null">
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn-action-danger" @onclick="() => confirmRemoveKey = row.Key">
+                                                    Remove
                                                 </button>
-                                                <button type="button" class="btn-action-sm" disabled="@isBusy" @onclick="() => confirmRemoveKey = null">
-                                                    Cancel
-                                                </button>
-                                            </div>
+                                            }
                                         }
                                         else
                                         {
-                                            <button type="button" class="btn-action-danger" @onclick="() => confirmRemoveKey = row.Key">
-                                                Remove
-                                            </button>
+                                            <span class="small" style="color: var(--text-muted);">Read only</span>
                                         }
-                                    }
-                                    else
-                                    {
-                                        <span class="small" style="color: var(--text-muted);">Read only</span>
-                                    }
-                                </td>
+                                    </td>
+                                }
                             </tr>
                         }
                     </tbody>
@@ -200,12 +249,21 @@
 @code {
     private sealed record MembershipRow(string Key, ProjectMemberModel Member, string ProjectName, bool CanManage);
 
+    [Parameter]
+    public int? ProjectId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "projectId")]
+    public int? QueryProjectId { get; set; }
+
     private readonly List<ProjectModel> projects = [];
     private readonly List<MembershipRow> memberships = [];
     private readonly List<UserProfileModel> candidateUsers = [];
 
     private int currentUserId;
+    private int? appliedRouteProjectId;
+    private bool hasLoadedOnce;
     private bool isAdmin;
+    private bool isManager;
     private bool isLoading = true;
     private bool isBusy;
     private string? errorMessage;
@@ -221,6 +279,11 @@
 
     private IReadOnlyList<ProjectModel> ManageableProjects =>
         isAdmin ? projects : projects.Where(p => p.CreatedById == currentUserId).ToList();
+
+    private ProjectModel? SelectedScopedProject =>
+        int.TryParse(projectFilterId, out var pid)
+            ? projects.FirstOrDefault(p => p.Id == pid)
+            : null;
 
     private int EffectiveAddUserId =>
         !isAdmin && addManualUserId is > 0 ? addManualUserId.Value : addSelectedUserId;
@@ -253,13 +316,41 @@
             (!int.TryParse(projectFilterId, out var pid) || row.Member.ProjectId == pid)
         ).ToList();
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
+        var routeProjectId = ProjectId ?? QueryProjectId;
+        if (routeProjectId != appliedRouteProjectId)
+        {
+            appliedRouteProjectId = routeProjectId;
+            projectFilterId = routeProjectId is > 0 ? routeProjectId.Value.ToString() : string.Empty;
+        }
+
+        if (hasLoadedOnce)
+        {
+            ApplyScopedAddProject();
+            return;
+        }
+
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out currentUserId);
         isAdmin = authState.User.IsInRole(nameof(UserRole.Admin));
+        isManager = authState.User.IsInRole(nameof(UserRole.Manager));
 
+        hasLoadedOnce = true;
         await LoadTeamAsync();
+    }
+
+    private void ApplyScopedAddProject()
+    {
+        var scoped = SelectedScopedProject;
+        if (scoped is not null && (isAdmin || scoped.CreatedById == currentUserId))
+        {
+            addProjectId = scoped.Id;
+        }
+        else if (addProjectId == 0 && ManageableProjects.Count == 1)
+        {
+            addProjectId = ManageableProjects[0].Id;
+        }
     }
 
     private async Task LoadTeamAsync()
@@ -294,9 +385,11 @@
             }
 
             projects.AddRange(projectsResult.Data);
-            if (addProjectId == 0 && ManageableProjects.Count == 1)
+            ApplyScopedAddProject();
+
+            if (appliedRouteProjectId is > 0 && projects.All(p => p.Id != appliedRouteProjectId.Value))
             {
-                addProjectId = ManageableProjects[0].Id;
+                errorMessage = "You do not have access to view that project's team details, or the project does not exist.";
             }
 
             if (usersTask is not null && usersTask.Result.IsSuccess && usersTask.Result.Data is not null)

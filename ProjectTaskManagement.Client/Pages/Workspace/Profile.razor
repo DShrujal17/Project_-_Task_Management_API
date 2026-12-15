@@ -1,12 +1,15 @@
 @page "/profile"
+@page "/users/{UserId:int}"
 @layout WorkspaceLayout
 @attribute [Authorize]
+@using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
 @inject IAuthService AuthService
+@inject IUserService UserService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
 
-<PageTitle>My Profile - TaskFlow</PageTitle>
+<PageTitle>@PageHeading - TaskFlow</PageTitle>
 
 <div class="d-flex flex-column gap-4">
     <section class="admin-glass-card p-3 p-md-4">
@@ -14,26 +17,44 @@
             <div>
                 <div class="oat-pill mb-2">
                     <span class="tomato-dot"></span>
-                    <span>Account Settings</span>
+                    <span>@(IsManagingOtherUser ? "Admin User Management" : "Account Settings")</span>
                 </div>
-                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">My Profile</h1>
+                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">@PageHeading</h1>
                 <p class="small mb-0" style="color: var(--text-muted);">
-                    View your account details and update your editable personal information.
+                    @(IsManagingOtherUser
+                        ? "Inspect user account details and update permitted role, activation status, and identity fields."
+                        : "View your account details and update your editable personal information.")
                 </p>
             </div>
-            <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadProfileAsync" disabled="@(isLoading || isSaving)">
-                @(isLoading ? "Refreshing..." : "Refresh")
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+                @if (IsManagingOtherUser)
+                {
+                    <a href="admin/users" class="btn-oat-outline py-2 px-3">← All Users</a>
+                }
+                <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadProfileAsync" disabled="@(isLoading || isSaving)">
+                    @(isLoading ? "Refreshing..." : "Refresh")
+                </button>
+            </div>
         </div>
     </section>
 
     <StatusAlert Message="@errorMessage" IsError="true" />
     <StatusAlert Message="@successMessage" IsError="false" />
 
-    @if (isLoading)
+    @if (isAccessDenied)
     {
         <div class="admin-glass-card p-4">
-            <LoadingSpinner Message="Loading your profile details..." />
+            <div class="admin-empty-state">
+                <div class="fw-semibold mb-1" style="color: var(--forest-green);">Access Restricted</div>
+                <div class="mb-3">You can only view and update your own user profile details.</div>
+                <a href="profile" class="btn-forest py-2 px-3">Go to My Profile</a>
+            </div>
+        </div>
+    }
+    else if (isLoading)
+    {
+        <div class="admin-glass-card p-4">
+            <LoadingSpinner Message="Loading user details..." />
         </div>
     }
     else if (profile is not null)
@@ -82,11 +103,36 @@
                     </div>
 
                     <div class="d-flex flex-wrap gap-2 pt-3" style="border-top: 1px solid rgba(35, 75, 56, 0.12);">
-                        <a class="btn-forest py-2 px-3" href="change-password">Change Password</a>
-                        <a class="btn-oat-outline py-2 px-3" href="@dashboardRoute">Dashboard</a>
-                        <button type="button" class="btn-action-danger py-2 px-3" @onclick="HandleLogoutAsync" disabled="@isSaving">
-                            Logout
-                        </button>
+                        @if (IsManagingOtherUser)
+                        {
+                            <a class="btn-oat-outline py-2 px-3" href="admin/users">Back to Users</a>
+                            @if (confirmDeactivate)
+                            {
+                                <button type="button" class="btn-action-danger py-2 px-3" @onclick="ConfirmDeactivateUserAsync" disabled="@isSaving">
+                                    Confirm Deactivate
+                                </button>
+                                <button type="button" class="btn-action-sm py-2 px-3" @onclick="() => confirmDeactivate = false" disabled="@isSaving">
+                                    Cancel
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button"
+                                        class="btn-action-danger py-2 px-3"
+                                        disabled="@(isSaving || !profile.IsActive || (currentUserId > 0 && profile.Id == currentUserId))"
+                                        @onclick="() => confirmDeactivate = true">
+                                    Deactivate Account
+                                </button>
+                            }
+                        }
+                        else
+                        {
+                            <a class="btn-forest py-2 px-3" href="change-password">Change Password</a>
+                            <a class="btn-oat-outline py-2 px-3" href="@dashboardRoute">Dashboard</a>
+                            <button type="button" class="btn-action-danger py-2 px-3" @onclick="HandleLogoutAsync" disabled="@isSaving">
+                                Logout
+                            </button>
+                        }
                     </div>
                 </section>
             </div>
@@ -95,73 +141,160 @@
                 <section class="admin-glass-card p-4 w-100">
                     <div class="oat-pill mb-2">
                         <span class="tomato-dot"></span>
-                        <span>Editable Details</span>
+                        <span>@(IsManagingOtherUser ? "Admin Editable Fields" : "Editable Details")</span>
                     </div>
-                    <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">Update Profile Information</h2>
+                    <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">
+                        @(IsManagingOtherUser ? "Update User Account Details" : "Update Profile Information")
+                    </h2>
                     <p class="small mb-4" style="color: var(--text-muted);">
-                        Keep your display name and email address up to date. Role and account permissions remain enforced on the server.
+                        @(IsManagingOtherUser
+                            ? "Modify user identity, assigned role, and active status. Server-side Admin protections prevent modifying your own Admin role or deactivating your active session."
+                            : "Keep your display name and email address up to date. Role and account permissions remain enforced on the server.")
                     </p>
 
-                    <EditForm Model="@editModel" OnValidSubmit="HandleUpdateProfileAsync">
-                        <DataAnnotationsValidator />
+                    @if (IsManagingOtherUser)
+                    {
+                        <EditForm Model="@adminUpdateModel" OnValidSubmit="HandleAdminUpdateUserAsync">
+                            <DataAnnotationsValidator />
 
-                        <div class="mb-3">
-                            <label for="profile-name" class="form-label small fw-semibold" style="color: var(--forest-green);">
-                                Full Name
-                            </label>
-                            <InputText id="profile-name"
-                                       @bind-Value="editModel.FullName"
-                                       class="form-control admin-filter-input w-100"
-                                       placeholder="Enter your full name"
-                                       disabled="@isSaving" />
-                            <ValidationMessage For="@(() => editModel.FullName)" class="text-danger small mt-1 d-block" />
-                        </div>
+                            <div class="mb-3">
+                                <label for="admin-user-name" class="form-label small fw-semibold" style="color: var(--forest-green);">
+                                    Full Name
+                                </label>
+                                <InputText id="admin-user-name"
+                                           @bind-Value="adminUpdateModel.FullName"
+                                           class="form-control admin-filter-input w-100"
+                                           placeholder="Full name"
+                                           disabled="@isSaving" />
+                                <ValidationMessage For="@(() => adminUpdateModel.FullName)" class="text-danger small mt-1 d-block" />
+                            </div>
 
-                        <div class="mb-3">
-                            <label for="profile-email" class="form-label small fw-semibold" style="color: var(--forest-green);">
-                                Email Address
-                            </label>
-                            <InputText id="profile-email"
-                                       @bind-Value="editModel.Email"
-                                       class="form-control admin-filter-input w-100"
-                                       type="email"
-                                       placeholder="name@company.com"
-                                       disabled="@isSaving" />
-                            <ValidationMessage For="@(() => editModel.Email)" class="text-danger small mt-1 d-block" />
-                        </div>
+                            <div class="mb-3">
+                                <label for="admin-user-email" class="form-label small fw-semibold" style="color: var(--forest-green);">
+                                    Email Address
+                                </label>
+                                <InputText id="admin-user-email"
+                                           @bind-Value="adminUpdateModel.Email"
+                                           class="form-control admin-filter-input w-100"
+                                           type="email"
+                                           placeholder="name@company.com"
+                                           disabled="@isSaving" />
+                                <ValidationMessage For="@(() => adminUpdateModel.Email)" class="text-danger small mt-1 d-block" />
+                            </div>
 
-                        <div class="row g-3 mb-4">
-                            <div class="col-sm-6">
-                                <div class="p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
-                                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Assigned Role (Read-only)</div>
-                                    <div class="fw-semibold small" style="color: var(--forest-green);">@profile.Role</div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-sm-6">
+                                    <label for="admin-user-role" class="form-label small fw-semibold" style="color: var(--forest-green);">
+                                        Assigned Role
+                                    </label>
+                                    <InputSelect id="admin-user-role"
+                                                 @bind-Value="adminUpdateModel.Role"
+                                                 class="form-select admin-filter-select w-100"
+                                                 disabled="@isSaving">
+                                        @if (profile.Role == UserRole.Admin)
+                                        {
+                                            <option value="@UserRole.Admin">Admin</option>
+                                        }
+                                        <option value="@UserRole.Manager">Manager</option>
+                                        <option value="@UserRole.Employee">Employee</option>
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => adminUpdateModel.Role)" class="text-danger small mt-1 d-block" />
+                                </div>
+
+                                <div class="col-sm-6 d-flex align-items-end">
+                                    <div class="form-check p-3 rounded-4 w-100" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                                        <InputCheckbox id="admin-user-active"
+                                                       @bind-Value="adminUpdateModel.IsActive"
+                                                       class="form-check-input ms-0 me-2"
+                                                       disabled="@isSaving" />
+                                        <label for="admin-user-active" class="form-check-label small fw-semibold" style="color: var(--forest-green);">
+                                            Account Active
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="col-sm-6">
-                                <div class="p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
-                                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Access Status (Read-only)</div>
-                                    <div class="fw-semibold small" style="color: var(--forest-green);">@(profile.IsActive ? "Active Access" : "Inactive")</div>
+
+                            <div class="d-flex flex-wrap justify-content-end gap-2">
+                                <button type="button" class="btn-oat-outline py-2 px-3" @onclick="ResetForm" disabled="@isSaving">
+                                    Reset
+                                </button>
+                                <button type="submit" class="btn-forest py-2 px-4" disabled="@isSaving">
+                                    @if (isSaving)
+                                    {
+                                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                        <span>Saving...</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Save User Changes</span>
+                                    }
+                                </button>
+                            </div>
+                        </EditForm>
+                    }
+                    else
+                    {
+                        <EditForm Model="@editModel" OnValidSubmit="HandleUpdateProfileAsync">
+                            <DataAnnotationsValidator />
+
+                            <div class="mb-3">
+                                <label for="profile-name" class="form-label small fw-semibold" style="color: var(--forest-green);">
+                                    Full Name
+                                </label>
+                                <InputText id="profile-name"
+                                           @bind-Value="editModel.FullName"
+                                           class="form-control admin-filter-input w-100"
+                                           placeholder="Enter your full name"
+                                           disabled="@isSaving" />
+                                <ValidationMessage For="@(() => editModel.FullName)" class="text-danger small mt-1 d-block" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="profile-email" class="form-label small fw-semibold" style="color: var(--forest-green);">
+                                    Email Address
+                                </label>
+                                <InputText id="profile-email"
+                                           @bind-Value="editModel.Email"
+                                           class="form-control admin-filter-input w-100"
+                                           type="email"
+                                           placeholder="name@company.com"
+                                           disabled="@isSaving" />
+                                <ValidationMessage For="@(() => editModel.Email)" class="text-danger small mt-1 d-block" />
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-sm-6">
+                                    <div class="p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                                        <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Assigned Role (Read-only)</div>
+                                        <div class="fw-semibold small" style="color: var(--forest-green);">@profile.Role</div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                                        <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Access Status (Read-only)</div>
+                                        <div class="fw-semibold small" style="color: var(--forest-green);">@(profile.IsActive ? "Active Access" : "Inactive")</div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="d-flex flex-wrap justify-content-end gap-2">
-                            <button type="button" class="btn-oat-outline py-2 px-3" @onclick="ResetForm" disabled="@isSaving">
-                                Reset
-                            </button>
-                            <button type="submit" class="btn-forest py-2 px-4" disabled="@isSaving">
-                                @if (isSaving)
-                                {
-                                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                                    <span>Saving...</span>
-                                }
-                                else
-                                {
-                                    <span>Save Profile Changes</span>
-                                }
-                            </button>
-                        </div>
-                    </EditForm>
+                            <div class="d-flex flex-wrap justify-content-end gap-2">
+                                <button type="button" class="btn-oat-outline py-2 px-3" @onclick="ResetForm" disabled="@isSaving">
+                                    Reset
+                                </button>
+                                <button type="submit" class="btn-forest py-2 px-4" disabled="@isSaving">
+                                    @if (isSaving)
+                                    {
+                                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                        <span>Saving...</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Save Profile Changes</span>
+                                    }
+                                </button>
+                            </div>
+                        </EditForm>
+                    }
                 </section>
             </div>
         </div>
@@ -169,32 +302,87 @@
 </div>
 
 @code {
+    [Parameter]
+    public int? UserId { get; set; }
+
     private UserProfileModel? profile;
     private UpdateProfileModel editModel = new();
+    private UpdateUserModel adminUpdateModel = new();
     private string dashboardRoute = "";
+    private int currentUserId;
+    private int? loadedRouteUserId = int.MinValue;
+    private bool isAdmin;
+    private bool isAccessDenied;
+    private bool confirmDeactivate;
     private bool isLoading = true;
     private bool isSaving;
     private string? errorMessage;
     private string? successMessage;
 
-    protected override async Task OnInitializedAsync()
+    private bool IsManagingOtherUser =>
+        isAdmin && UserId.HasValue && UserId.Value > 0 && UserId.Value != currentUserId;
+
+    private string PageHeading =>
+        IsManagingOtherUser ? $"User Details{(profile is not null ? $" — {profile.FullName}" : "")}" : "My Profile";
+
+    protected override async Task OnParametersSetAsync()
     {
+        if (loadedRouteUserId == UserId)
+        {
+            return;
+        }
+
+        loadedRouteUserId = UserId;
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out currentUserId);
+        isAdmin = authState.User.IsInRole(nameof(UserRole.Admin));
         dashboardRoute = WorkspaceFormatters.GetDashboardRoute(authState.User);
+
+        isAccessDenied = UserId.HasValue && UserId.Value != currentUserId && !isAdmin;
+        confirmDeactivate = false;
+        successMessage = null;
+        errorMessage = null;
+
+        if (isAccessDenied)
+        {
+            profile = null;
+            isLoading = false;
+            errorMessage = "You are only authorized to view and update your own profile.";
+            return;
+        }
+
+        if (UserId is <= 0)
+        {
+            profile = null;
+            isLoading = false;
+            errorMessage = "Invalid user ID.";
+            return;
+        }
+
         await LoadProfileAsync();
     }
 
     private async Task LoadProfileAsync()
     {
+        if (isAccessDenied || UserId is <= 0)
+        {
+            return;
+        }
+
         isLoading = true;
         errorMessage = null;
+        confirmDeactivate = false;
 
         try
         {
-            var result = await AuthService.GetCurrentUserAsync();
+            var result = IsManagingOtherUser && UserId.HasValue
+                ? await UserService.GetUserByIdAsync(UserId.Value)
+                : await AuthService.GetCurrentUserAsync();
+
             if (!result.IsSuccess || result.Data is null)
             {
-                errorMessage = result.ErrorMessage ?? "Unable to load account profile.";
+                profile = null;
+                errorMessage = result.ErrorMessage ?? "Unable to load user details.";
                 return;
             }
 
@@ -237,6 +425,66 @@
         }
     }
 
+    private async Task HandleAdminUpdateUserAsync()
+    {
+        if (profile is null || !IsManagingOtherUser)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        successMessage = null;
+        isSaving = true;
+
+        try
+        {
+            var result = await UserService.UpdateUserAsync(profile.Id, adminUpdateModel);
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to update user details.";
+                return;
+            }
+
+            profile = result.Data;
+            PopulateEditForm(profile);
+            successMessage = $"Updated details for {profile.FullName}.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task ConfirmDeactivateUserAsync()
+    {
+        if (profile is null || !IsManagingOtherUser)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        successMessage = null;
+        isSaving = true;
+
+        try
+        {
+            var result = await UserService.DeactivateUserAsync(profile.Id);
+            confirmDeactivate = false;
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to deactivate user.";
+                return;
+            }
+
+            await LoadProfileAsync();
+            successMessage = "User account deactivated.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
     private void ResetForm()
     {
         errorMessage = null;
@@ -254,6 +502,14 @@
         {
             FullName = source.FullName,
             Email = source.Email
+        };
+
+        adminUpdateModel = new UpdateUserModel
+        {
+            FullName = source.FullName,
+            Email = source.Email,
+            Role = source.Role,
+            IsActive = source.IsActive
         };
     }
 

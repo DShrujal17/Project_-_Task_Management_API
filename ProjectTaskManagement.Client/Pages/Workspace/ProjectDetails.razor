@@ -120,12 +120,15 @@
                     <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">Team Members (@members.Count)</h2>
                     <div class="small" style="color: var(--text-muted);">People collaborating on this project.</div>
                 </div>
-                @if (CanManageProject)
-                {
-                    <button type="button" class="btn-oat-outline py-2 px-3" @onclick="() => membersModalOpen = true">
-                        Add / Remove Members
-                    </button>
-                }
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="@($"team/{project.Id}")" class="btn-action-sm py-2 px-3">Team Details →</a>
+                    @if (CanManageProject)
+                    {
+                        <button type="button" class="btn-oat-outline py-2 px-3" @onclick="() => membersModalOpen = true">
+                            Add / Remove Members
+                        </button>
+                    }
+                </div>
             </div>
 
             @if (members.Count == 0)
@@ -150,7 +153,14 @@
                             {
                                 <tr>
                                     <td>
-                                        <div class="fw-semibold">@member.FullName</div>
+                                        @if (isAdmin)
+                                        {
+                                            <a href="@($"users/{member.UserId}")" class="fw-semibold" style="color: var(--forest-green);">@member.FullName</a>
+                                        }
+                                        else
+                                        {
+                                            <div class="fw-semibold">@member.FullName</div>
+                                        }
                                         <div class="small" style="color: var(--text-muted);">@member.Email</div>
                                     </td>
                                     <td>
