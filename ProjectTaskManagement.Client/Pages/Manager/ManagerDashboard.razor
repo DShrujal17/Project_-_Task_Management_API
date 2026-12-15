@@ -1,0 +1,754 @@
+@page "/manager"
+@page "/manager/dashboard"
+@layout ManagerLayout
+@attribute [Authorize(Roles = "Manager")]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@inject IDashboardService DashboardService
+@inject IProjectService ProjectService
+@inject ITaskService TaskService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Manager Dashboard - TaskFlow</PageTitle>
+
+<div class="d-flex flex-column gap-4">
+    <!-- Welcome Section -->
+    <section class="admin-welcome-panel">
+        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+            <div>
+                <div class="oat-pill mb-3" style="background: rgba(245, 240, 230, 0.14); border-color: rgba(245, 240, 230, 0.24); color: var(--oat-milk);">
+                    <span class="tomato-dot"></span>
+                    <span>Manager Console • Team &amp; Delivery Overview</span>
+                </div>
+                <h1 class="admin-welcome-title mb-2">Welcome back, @managerName</h1>
+                <p class="admin-welcome-sub mb-0">
+                    Plan and oversee your authorized projects, coordinate assigned team members, and keep every task moving to completion.
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                <button type="button" class="btn-oat-solid" @onclick="OpenCreateProjectModal" disabled="@isLoading">
+                    + New Project
+                </button>
+                <button type="button" class="btn-oat-solid" @onclick="OpenCreateTaskModal" disabled="@(isLoading || OwnedProjects.Count == 0)">
+                    + New Task
+                </button>
+                <button type="button" class="btn-forest-ghost" @onclick="LoadDashboardAsync" disabled="@isLoading">
+                    @(isLoading ? "Refreshing..." : "Refresh")
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <StatusAlert Message="@errorMessage" IsError="true" />
+    <StatusAlert Message="@successMessage" IsError="false" />
+
+    @if (isLoading && !hasLoadedOnce)
+    {
+        <div class="admin-glass-card p-4">
+            <LoadingSpinner Message="Loading your authorized projects, team members, and tasks..." />
+        </div>
+    }
+    else
+    {
+        <!-- 5 Summary Cards (Real API Data) -->
+        <section class="row g-3 row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-5" aria-label="Manager summary metrics">
+            <div class="col">
+                <div class="admin-glass-card metric-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="metric-label">Authorized Projects</span>
+                        <span class="status-pill badge-forest-soft">@OwnedProjects.Count Owned</span>
+                    </div>
+                    <div class="metric-value mb-2">@summary.TotalProjects</div>
+                    <div class="metric-accent-bar mb-2"></div>
+                    <div class="metric-subtext">
+                        @ActiveProjectsCount active across your workspace
+                    </div>
+                </div>
+            </div>
+
+            <div class="col">
+                <div class="admin-glass-card metric-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="metric-label">Team Members</span>
+                        <span class="status-pill badge-oat">@totalAssignments Assigned</span>
+                    </div>
+                    <div class="metric-value mb-2">@distinctMembers.Count</div>
+                    <div class="metric-accent-bar mb-2"></div>
+                    <div class="metric-subtext">
+                        Unique active members in your projects
+                    </div>
+                </div>
+            </div>
+
+            <div class="col">
+                <div class="admin-glass-card metric-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="metric-label">Total Tasks</span>
+                        <span class="status-pill badge-forest-soft">@summary.InProgressTasks Active</span>
+                    </div>
+                    <div class="metric-value mb-2">@summary.TotalTasks</div>
+                    <div class="metric-accent-bar mb-2"></div>
+                    <div class="metric-subtext">
+                        @summary.ToDoTasks To Do • @summary.InReviewTasks In Review
+                    </div>
+                </div>
+            </div>
+
+            <div class="col">
+                <div class="admin-glass-card metric-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="metric-label">Completed Tasks</span>
+                        <span class="status-pill badge-forest">@CompletionRateText</span>
+                    </div>
+                    <div class="metric-value mb-2">@summary.CompletedTasks</div>
+                    <div class="metric-accent-bar mb-2"></div>
+                    <div class="metric-subtext">
+                        Finished across managed projects
+                    </div>
+                </div>
+            </div>
+
+            <div class="col">
+                <div class="admin-glass-card metric-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="metric-label">Pending Tasks</span>
+                        @if (summary.OverdueTasks > 0)
+                        {
+                            <span class="status-pill badge-tomato">@summary.OverdueTasks Overdue</span>
+                        }
+                        else
+                        {
+                            <span class="status-pill badge-oat">On Track</span>
+                        }
+                    </div>
+                    <div class="metric-value mb-2">@summary.PendingTasks</div>
+                    <div class="metric-accent-bar mb-2"></div>
+                    <div class="metric-subtext">
+                        Remaining open deliverables
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Manage Projects Section -->
+        <section class="admin-glass-card p-3 p-md-4">
+            <div class="admin-section-header mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">Manage Authorized Projects</h2>
+                    <div class="small" style="color: var(--text-muted);">Create projects, update timelines/status, and assign team members.</div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="search"
+                           class="admin-filter-input"
+                           placeholder="Filter projects..."
+                           @bind="projectSearch"
+                           @bind:event="oninput" />
+                    <button type="button" class="btn-forest py-2 px-3" @onclick="OpenCreateProjectModal">
+                        + Add Project
+                    </button>
+                    <a href="manager/projects" class="btn-oat-outline py-2 px-3">My Projects</a>
+                </div>
+            </div>
+
+            @if (FilteredProjects.Count == 0)
+            {
+                <div class="admin-empty-state">
+                    @(projects.Count == 0 ? "You do not have any authorized projects yet. Create your first project above." : "No authorized projects match your filter.")
+                </div>
+            }
+            else
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Access</th>
+                                <th>Timeline</th>
+                                <th>Members</th>
+                                <th>Progress</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var project in FilteredProjects.Take(6))
+                            {
+                                var owned = IsOwnedProject(project);
+                                var progress = progressByProjectId.GetValueOrDefault(project.Id);
+                                var pct = progress?.ProgressPercentage ?? 0;
+
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@project.Name</div>
+                                        @if (!string.IsNullOrWhiteSpace(project.Description))
+                                        {
+                                            <div class="small text-truncate" style="color: var(--text-muted); max-width: 240px;">
+                                                @project.Description
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @(owned ? "badge-forest-soft" : "badge-oat")">
+                                            @(owned ? "Owner" : $"Member ({project.CreatedByName})")
+                                        </span>
+                                    </td>
+                                    <td class="small" style="color: var(--text-muted); white-space: nowrap;">
+                                        @project.StartDate.ToString("MMM dd, yyyy")
+                                        @(project.EndDate.HasValue ? $" - {project.EndDate.Value:MMM dd, yyyy}" : "")
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn-action-sm" @onclick="() => OpenMembersModal(project)">
+                                            @project.MemberCount Members
+                                        </button>
+                                    </td>
+                                    <td style="min-width: 140px;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress-track">
+                                                <div class="progress-fill" style="width: @($"{Math.Clamp(pct, 0, 100):0}%")"></div>
+                                            </div>
+                                            <span class="small fw-semibold" style="color: var(--forest-green);">@($"{pct:0}%")</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @AdminFormatters.GetProjectStatusBadgeClass(project.Status)">@project.Status</span>
+                                    </td>
+                                    <td class="text-end">
+                                        @if (owned)
+                                        {
+                                            <div class="d-inline-flex align-items-center gap-1">
+                                                <button type="button" class="btn-action-sm" @onclick="() => OpenEditProjectModal(project)">
+                                                    Edit
+                                                </button>
+                                                @if (confirmDeleteProjectId == project.Id)
+                                                {
+                                                    <button type="button" class="btn-action-danger" disabled="@isBusyAction" @onclick="() => ConfirmDeleteProjectAsync(project)">
+                                                        Confirm
+                                                    </button>
+                                                    <button type="button" class="btn-action-sm" disabled="@isBusyAction" @onclick="() => confirmDeleteProjectId = null">
+                                                        Cancel
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="btn-action-danger" @onclick="() => confirmDeleteProjectId = project.Id">
+                                                        Delete
+                                                    </button>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="small" style="color: var(--text-muted);">Read only</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <!-- Team Members Overview Section -->
+        <section class="admin-glass-card p-3 p-md-4">
+            <div class="admin-section-header mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">Assigned Team Members</h2>
+                    <div class="small" style="color: var(--text-muted);">Team members active across your authorized projects.</div>
+                </div>
+                <a href="manager/team" class="btn-oat-outline py-2 px-3">Manage Team Members</a>
+            </div>
+
+            @if (distinctMembers.Count == 0)
+            {
+                <div class="admin-empty-state">
+                    No team members are assigned to your projects yet. Select "Members" on any owned project above to add employees.
+                </div>
+            }
+            else
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>User ID</th>
+                                <th>Member</th>
+                                <th>Role</th>
+                                <th>Assigned Projects</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var entry in memberSummaries.Take(6))
+                            {
+                                <tr>
+                                    <td class="small" style="color: var(--text-muted);">#@entry.User.Id</td>
+                                    <td>
+                                        <div class="fw-semibold">@entry.User.FullName</div>
+                                        <div class="small" style="color: var(--text-muted);">@entry.User.Email</div>
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @AdminFormatters.GetRoleBadgeClass(entry.User.Role)">@entry.User.Role</span>
+                                    </td>
+                                    <td class="small" style="color: var(--text-body);">
+                                        @string.Join(", ", entry.ProjectNames)
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <!-- Manage Tasks Overview Section -->
+        <section class="admin-glass-card p-3 p-md-4">
+            <div class="admin-section-header mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">Manage Project Tasks</h2>
+                    <div class="small" style="color: var(--text-muted);">Create, assign, review status, and discuss tasks across your managed projects.</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn-forest py-2 px-3" @onclick="OpenCreateTaskModal" disabled="@(OwnedProjects.Count == 0)">
+                        + Add Task
+                    </button>
+                    <a href="manager/tasks" class="btn-oat-outline py-2 px-3">View All Tasks</a>
+                </div>
+            </div>
+
+            @if (tasks.Count == 0)
+            {
+                <div class="admin-empty-state">
+                    @(OwnedProjects.Count == 0
+                        ? "Create a project first to start creating and assigning tasks."
+                        : "No tasks created in your projects yet.")
+                </div>
+            }
+            else
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Project</th>
+                                <th>Assignee</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Due Date</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var task in tasks.Take(8))
+                            {
+                                var ownedTaskProject = OwnedProjects.Any(p => p.Id == task.ProjectId);
+
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@task.Title</div>
+                                        @if (!string.IsNullOrWhiteSpace(task.Description))
+                                        {
+                                            <div class="small text-truncate" style="color: var(--text-muted); max-width: 220px;">
+                                                @task.Description
+                                            </div>
+                                        }
+                                    </td>
+                                    <td class="small">@task.ProjectName</td>
+                                    <td class="small">
+                                        @if (string.IsNullOrWhiteSpace(task.AssignedToName))
+                                        {
+                                            <span class="status-pill badge-oat">Unassigned</span>
+                                        }
+                                        else
+                                        {
+                                            @task.AssignedToName
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @AdminFormatters.GetPriorityBadgeClass(task.Priority)">@task.Priority</span>
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @AdminFormatters.GetTaskStatusBadgeClass(task.Status)">
+                                            @AdminFormatters.GetTaskStatusLabel(task.Status)
+                                        </span>
+                                    </td>
+                                    <td class="small" style="white-space: nowrap;">
+                                        @if (task.DueDate.HasValue)
+                                        {
+                                            <span>@task.DueDate.Value.ToString("MMM dd, yyyy")</span>
+                                            @if (AdminFormatters.IsOverdue(task))
+                                            {
+                                                <span class="status-pill badge-tomato ms-1">Overdue</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span style="color: var(--text-muted);">No due date</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <button type="button" class="btn-action-sm" @onclick="() => OpenCommentsModal(task)">
+                                                Comments
+                                            </button>
+                                            @if (ownedTaskProject)
+                                            {
+                                                <button type="button" class="btn-action-sm" @onclick="() => OpenEditTaskModal(task)">
+                                                    Edit
+                                                </button>
+                                                @if (confirmDeleteTaskId == task.Id)
+                                                {
+                                                    <button type="button" class="btn-action-danger" disabled="@isBusyAction" @onclick="() => ConfirmDeleteTaskAsync(task)">
+                                                        Confirm
+                                                    </button>
+                                                    <button type="button" class="btn-action-sm" disabled="@isBusyAction" @onclick="() => confirmDeleteTaskId = null">
+                                                        Cancel
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="btn-action-danger" @onclick="() => confirmDeleteTaskId = task.Id">
+                                                        Delete
+                                                    </button>
+                                                }
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+</div>
+
+<ProjectEditorModal IsOpen="@projectModalOpen"
+                    EditingProject="@editingProject"
+                    OnClose="() => projectModalOpen = false"
+                    OnProjectSaved="HandleProjectSavedAsync" />
+
+<ProjectMembersModal IsOpen="@membersModalOpen"
+                     Project="@selectedMembersProject"
+                     AllUsers="@distinctMembers"
+                     AllowManualUserIdEntry="true"
+                     CanManageMembers="@CanManageSelectedProjectMembers"
+                     OnClose="() => membersModalOpen = false"
+                     OnMembersChanged="LoadDashboardAsync" />
+
+<TaskEditorModal IsOpen="@taskModalOpen"
+                 EditingTask="@editingTask"
+                 AvailableProjects="@OwnedProjects"
+                 OnClose="() => taskModalOpen = false"
+                 OnTaskSaved="HandleTaskSavedAsync" />
+
+<TaskCommentsModal IsOpen="@commentsModalOpen"
+                   TaskItem="@selectedCommentsTask"
+                   OnClose="() => commentsModalOpen = false" />
+
+@code {
+    private sealed record MemberOverviewRow(UserProfileModel User, List<string> ProjectNames);
+
+    private readonly List<ProjectModel> projects = [];
+    private readonly List<TaskModel> tasks = [];
+    private readonly Dictionary<int, ProjectProgressModel> progressByProjectId = [];
+    private readonly List<UserProfileModel> distinctMembers = [];
+    private readonly List<MemberOverviewRow> memberSummaries = [];
+    private DashboardSummaryModel summary = new();
+
+    private string managerName = "Manager";
+    private int currentManagerId;
+    private int totalAssignments;
+    private bool isLoading = true;
+    private bool hasLoadedOnce;
+    private bool isBusyAction;
+    private string? errorMessage;
+    private string? successMessage;
+    private string projectSearch = string.Empty;
+
+    private bool projectModalOpen;
+    private ProjectModel? editingProject;
+    private int? confirmDeleteProjectId;
+
+    private bool membersModalOpen;
+    private ProjectModel? selectedMembersProject;
+
+    private bool taskModalOpen;
+    private TaskModel? editingTask;
+    private int? confirmDeleteTaskId;
+
+    private bool commentsModalOpen;
+    private TaskModel? selectedCommentsTask;
+
+    private IReadOnlyList<ProjectModel> OwnedProjects =>
+        projects.Where(IsOwnedProject).ToList();
+
+    private int ActiveProjectsCount =>
+        projects.Count(p => !string.Equals(p.Status, "Completed", StringComparison.OrdinalIgnoreCase));
+
+    private string CompletionRateText =>
+        summary.TotalTasks > 0
+            ? $"{Math.Round((double)summary.CompletedTasks / summary.TotalTasks * 100, 0)}%"
+            : "0%";
+
+    private bool CanManageSelectedProjectMembers =>
+        selectedMembersProject is not null && IsOwnedProject(selectedMembersProject);
+
+    private IReadOnlyList<ProjectModel> FilteredProjects =>
+        string.IsNullOrWhiteSpace(projectSearch)
+            ? projects
+            : projects.Where(p =>
+                p.Name.Contains(projectSearch, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(p.Description) && p.Description.Contains(projectSearch, StringComparison.OrdinalIgnoreCase))).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        managerName = authState.User.FindFirst(ClaimTypes.Name)?.Value ?? "Manager";
+        int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out currentManagerId);
+
+        await LoadDashboardAsync();
+    }
+
+    private bool IsOwnedProject(ProjectModel project) => project.CreatedById == currentManagerId;
+
+    private async Task LoadDashboardAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        confirmDeleteProjectId = null;
+        confirmDeleteTaskId = null;
+
+        try
+        {
+            var summaryTask = DashboardService.GetSummaryAsync();
+            var projectsTask = ProjectService.GetProjectsAsync();
+            var progressTask = ProjectService.GetProjectsProgressAsync();
+            var tasksTask = TaskService.GetTasksAsync(new TaskFilterModel { SortBy = "createdDate", SortOrder = "desc" });
+
+            await Task.WhenAll(summaryTask, projectsTask, progressTask, tasksTask);
+
+            var errors = new List<string>();
+
+            if (summaryTask.Result.IsSuccess && summaryTask.Result.Data is not null)
+            {
+                summary = summaryTask.Result.Data;
+            }
+            else if (!string.IsNullOrWhiteSpace(summaryTask.Result.ErrorMessage))
+            {
+                errors.Add(summaryTask.Result.ErrorMessage);
+            }
+
+            projects.Clear();
+            if (projectsTask.Result.IsSuccess && projectsTask.Result.Data is not null)
+            {
+                projects.AddRange(projectsTask.Result.Data);
+            }
+            else if (!string.IsNullOrWhiteSpace(projectsTask.Result.ErrorMessage))
+            {
+                errors.Add(projectsTask.Result.ErrorMessage);
+            }
+
+            progressByProjectId.Clear();
+            if (progressTask.Result.IsSuccess && progressTask.Result.Data is not null)
+            {
+                foreach (var item in progressTask.Result.Data)
+                {
+                    progressByProjectId[item.ProjectId] = item;
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(progressTask.Result.ErrorMessage))
+            {
+                errors.Add(progressTask.Result.ErrorMessage);
+            }
+
+            tasks.Clear();
+            if (tasksTask.Result.IsSuccess && tasksTask.Result.Data is not null)
+            {
+                tasks.AddRange(tasksTask.Result.Data);
+            }
+            else if (!string.IsNullOrWhiteSpace(tasksTask.Result.ErrorMessage))
+            {
+                errors.Add(tasksTask.Result.ErrorMessage);
+            }
+
+            await LoadProjectMembersSummaryAsync(errors);
+
+            if (errors.Count > 0)
+            {
+                errorMessage = errors.First();
+            }
+
+            hasLoadedOnce = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadProjectMembersSummaryAsync(List<string> errors)
+    {
+        distinctMembers.Clear();
+        memberSummaries.Clear();
+        totalAssignments = 0;
+
+        if (projects.Count == 0)
+        {
+            return;
+        }
+
+        var memberTasks = projects.Select(async p => (Project: p, Result: await ProjectService.GetProjectMembersAsync(p.Id))).ToList();
+        var memberResults = await Task.WhenAll(memberTasks);
+
+        var byUserId = new Dictionary<int, (UserProfileModel User, List<string> Projects)>();
+
+        foreach (var (project, result) in memberResults)
+        {
+            if (!result.IsSuccess || result.Data is null)
+            {
+                if (!string.IsNullOrWhiteSpace(result.ErrorMessage))
+                {
+                    errors.Add(result.ErrorMessage);
+                }
+
+                continue;
+            }
+
+            totalAssignments += result.Data.Count;
+
+            foreach (var member in result.Data)
+            {
+                if (!byUserId.TryGetValue(member.UserId, out var entry))
+                {
+                    var profile = new UserProfileModel
+                    {
+                        Id = member.UserId,
+                        FullName = member.FullName,
+                        Email = member.Email,
+                        Role = member.Role,
+                        IsActive = true
+                    };
+                    entry = (profile, []);
+                    byUserId[member.UserId] = entry;
+                }
+
+                if (!entry.Projects.Contains(project.Name))
+                {
+                    entry.Projects.Add(project.Name);
+                }
+            }
+        }
+
+        foreach (var item in byUserId.Values.OrderBy(v => v.User.FullName))
+        {
+            distinctMembers.Add(item.User);
+            memberSummaries.Add(new MemberOverviewRow(item.User, item.Projects));
+        }
+    }
+
+    private void OpenCreateProjectModal()
+    {
+        editingProject = null;
+        projectModalOpen = true;
+    }
+
+    private void OpenEditProjectModal(ProjectModel project)
+    {
+        editingProject = project;
+        projectModalOpen = true;
+    }
+
+    private void OpenMembersModal(ProjectModel project)
+    {
+        selectedMembersProject = project;
+        membersModalOpen = true;
+    }
+
+    private async Task HandleProjectSavedAsync(ProjectModel project)
+    {
+        projectModalOpen = false;
+        successMessage = $"Saved project \"{project.Name}\".";
+        await LoadDashboardAsync();
+    }
+
+    private async Task ConfirmDeleteProjectAsync(ProjectModel project)
+    {
+        errorMessage = null;
+        successMessage = null;
+        isBusyAction = true;
+
+        try
+        {
+            var result = await ProjectService.DeleteProjectAsync(project.Id);
+            confirmDeleteProjectId = null;
+
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to delete project.";
+                return;
+            }
+
+            successMessage = $"Deleted project \"{project.Name}\".";
+            await LoadDashboardAsync();
+        }
+        finally
+        {
+            isBusyAction = false;
+        }
+    }
+
+    private void OpenCreateTaskModal()
+    {
+        editingTask = null;
+        taskModalOpen = true;
+    }
+
+    private void OpenEditTaskModal(TaskModel task)
+    {
+        editingTask = task;
+        taskModalOpen = true;
+    }
+
+    private void OpenCommentsModal(TaskModel task)
+    {
+        selectedCommentsTask = task;
+        commentsModalOpen = true;
+    }
+
+    private async Task HandleTaskSavedAsync(TaskModel task)
+    {
+        taskModalOpen = false;
+        successMessage = $"Saved task \"{task.Title}\".";
+        await LoadDashboardAsync();
+    }
+
+    private async Task ConfirmDeleteTaskAsync(TaskModel task)
+    {
+        errorMessage = null;
+        successMessage = null;
+        isBusyAction = true;
+
+        try
+        {
+            var result = await TaskService.DeleteTaskAsync(task.Id);
+            confirmDeleteTaskId = null;
+
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to delete task.";
+                return;
+            }
+
+            successMessage = $"Deleted task \"{task.Title}\".";
+            await LoadDashboardAsync();
+        }
+        finally
+        {
+            isBusyAction = false;
+        }
+    }
+}

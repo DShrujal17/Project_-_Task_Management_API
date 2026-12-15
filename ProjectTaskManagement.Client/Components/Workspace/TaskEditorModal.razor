@@ -1,0 +1,333 @@
+@inject ITaskService TaskService
+@inject IProjectService ProjectService
+
+@if (IsOpen)
+{
+    <div class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+        <div class="admin-modal-panel" style="max-width: 580px;">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                    <div class="oat-pill mb-2">
+                        <span class="tomato-dot"></span>
+                        <span>@(IsEditMode ? "Update Task" : "New Task")</span>
+                    </div>
+                    <h2 id="task-modal-title" class="h4 fw-bold mb-0" style="color: var(--forest-green);">
+                        @(IsEditMode ? $"Edit Task: {EditingTask!.Title}" : "Create & Assign Task")
+                    </h2>
+                </div>
+                <button type="button" class="btn-action-sm" @onclick="CloseAsync" disabled="@isSaving">
+                    Close
+                </button>
+            </div>
+
+            <StatusAlert Message="@errorMessage" IsError="true" />
+
+            @if (IsEditMode)
+            {
+                <EditForm Model="@updateModel" OnValidSubmit="HandleUpdateAsync">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Project</div>
+                        <div class="fw-semibold" style="color: var(--forest-green);">@EditingTask!.ProjectName</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="edit-task-title" class="form-label fw-semibold small" style="color: var(--forest-green);">Task Title</label>
+                        <InputText id="edit-task-title" @bind-Value="updateModel.Title" class="form-control admin-filter-input w-100" disabled="@isSaving" />
+                        <ValidationMessage For="@(() => updateModel.Title)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="edit-task-desc" class="form-label fw-semibold small" style="color: var(--forest-green);">Description</label>
+                        <InputTextArea id="edit-task-desc" @bind-Value="updateModel.Description" rows="3" class="form-control admin-filter-input w-100" disabled="@isSaving" />
+                        <ValidationMessage For="@(() => updateModel.Description)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="edit-task-assignee" class="form-label fw-semibold small" style="color: var(--forest-green);">Assign To</label>
+                            <InputSelect id="edit-task-assignee" @bind-Value="updateModel.AssignedToId" class="form-select admin-filter-select w-100" disabled="@(isSaving || isLoadingMembers)">
+                                <option value="">Unassigned</option>
+                                @foreach (var member in projectMembers)
+                                {
+                                    <option value="@member.UserId">@member.FullName (@member.Role)</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <label for="edit-task-due" class="form-label fw-semibold small" style="color: var(--forest-green);">Due Date (optional)</label>
+                            <InputDate id="edit-task-due" @bind-Value="updateModel.DueDate" class="form-control admin-filter-input w-100" disabled="@isSaving" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <label for="edit-task-priority" class="form-label fw-semibold small" style="color: var(--forest-green);">Priority</label>
+                            <InputSelect id="edit-task-priority" @bind-Value="updateModel.Priority" class="form-select admin-filter-select w-100" disabled="@isSaving">
+                                <option value="@TaskPriority.Low">Low</option>
+                                <option value="@TaskPriority.Medium">Medium</option>
+                                <option value="@TaskPriority.High">High</option>
+                                <option value="@TaskPriority.Critical">Critical</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <label for="edit-task-status" class="form-label fw-semibold small" style="color: var(--forest-green);">Status</label>
+                            <InputSelect id="edit-task-status" @bind-Value="updateModel.Status" class="form-select admin-filter-select w-100" disabled="@isSaving">
+                                <option value="@TaskItemStatus.ToDo">To Do</option>
+                                <option value="@TaskItemStatus.InProgress">In Progress</option>
+                                <option value="@TaskItemStatus.InReview">In Review</option>
+                                <option value="@TaskItemStatus.Completed">Completed</option>
+                            </InputSelect>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn-oat-outline py-2 px-3" @onclick="CloseAsync" disabled="@isSaving">Cancel</button>
+                        <button type="submit" class="btn-forest py-2 px-4" disabled="@isSaving">
+                            @(isSaving ? "Saving..." : "Save Task")
+                        </button>
+                    </div>
+                </EditForm>
+            }
+            else
+            {
+                <EditForm Model="@createModel" OnValidSubmit="HandleCreateAsync">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label for="create-task-project" class="form-label fw-semibold small" style="color: var(--forest-green);">Project</label>
+                        <InputSelect id="create-task-project"
+                                     Value="@createModel.ProjectId"
+                                     ValueChanged="@((int id) => OnCreateProjectChangedAsync(id))"
+                                     ValueExpression="@(() => createModel.ProjectId)"
+                                     class="form-select admin-filter-select w-100"
+                                     disabled="@isSaving">
+                            <option value="0">Select an authorized project...</option>
+                            @foreach (var project in AvailableProjects)
+                            {
+                                <option value="@project.Id">@project.Name</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => createModel.ProjectId)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="create-task-title" class="form-label fw-semibold small" style="color: var(--forest-green);">Task Title</label>
+                        <InputText id="create-task-title" @bind-Value="createModel.Title" class="form-control admin-filter-input w-100" placeholder="Prepare sprint milestone report" disabled="@isSaving" />
+                        <ValidationMessage For="@(() => createModel.Title)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="create-task-desc" class="form-label fw-semibold small" style="color: var(--forest-green);">Description</label>
+                        <InputTextArea id="create-task-desc" @bind-Value="createModel.Description" rows="3" class="form-control admin-filter-input w-100" placeholder="Add acceptance details and expectations..." disabled="@isSaving" />
+                        <ValidationMessage For="@(() => createModel.Description)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-4">
+                            <label for="create-task-assignee" class="form-label fw-semibold small" style="color: var(--forest-green);">Assign To</label>
+                            <InputSelect id="create-task-assignee" @bind-Value="createModel.AssignedToId" class="form-select admin-filter-select w-100" disabled="@(isSaving || isLoadingMembers || createModel.ProjectId <= 0)">
+                                <option value="">@(isLoadingMembers ? "Loading..." : "Unassigned")</option>
+                                @foreach (var member in projectMembers)
+                                {
+                                    <option value="@member.UserId">@member.FullName</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="col-sm-4">
+                            <label for="create-task-priority" class="form-label fw-semibold small" style="color: var(--forest-green);">Priority</label>
+                            <InputSelect id="create-task-priority" @bind-Value="createModel.Priority" class="form-select admin-filter-select w-100" disabled="@isSaving">
+                                <option value="@TaskPriority.Low">Low</option>
+                                <option value="@TaskPriority.Medium">Medium</option>
+                                <option value="@TaskPriority.High">High</option>
+                                <option value="@TaskPriority.Critical">Critical</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="col-sm-4">
+                            <label for="create-task-due" class="form-label fw-semibold small" style="color: var(--forest-green);">Due Date</label>
+                            <InputDate id="create-task-due" @bind-Value="createModel.DueDate" class="form-control admin-filter-input w-100" disabled="@isSaving" />
+                        </div>
+                    </div>
+
+                    @if (createModel.ProjectId > 0 && !isLoadingMembers && projectMembers.Count == 0)
+                    {
+                        <p class="small mb-3" style="color: var(--text-muted);">
+                            This project has no team members yet. You can create the task unassigned now or add members to the project first.
+                        </p>
+                    }
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn-oat-outline py-2 px-3" @onclick="CloseAsync" disabled="@isSaving">Cancel</button>
+                        <button type="submit" class="btn-forest py-2 px-4" disabled="@isSaving">
+                            @(isSaving ? "Creating..." : "Create Task")
+                        </button>
+                    </div>
+                </EditForm>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private readonly List<ProjectMemberModel> projectMembers = [];
+    private CreateTaskModel createModel = new();
+    private UpdateTaskModel updateModel = new();
+    private bool isSaving;
+    private bool isLoadingMembers;
+    private string? errorMessage;
+    private bool wasOpen;
+    private int? lastEditingTaskId;
+
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter]
+    public TaskModel? EditingTask { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<ProjectModel> AvailableProjects { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback<TaskModel> OnTaskSaved { get; set; }
+
+    private bool IsEditMode => EditingTask is not null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var currentEditingId = EditingTask?.Id;
+        if (IsOpen == wasOpen && currentEditingId == lastEditingTaskId)
+        {
+            return;
+        }
+
+        wasOpen = IsOpen;
+        lastEditingTaskId = currentEditingId;
+
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        projectMembers.Clear();
+
+        if (EditingTask is not null)
+        {
+            updateModel = new UpdateTaskModel
+            {
+                Title = EditingTask.Title,
+                Description = EditingTask.Description,
+                AssignedToId = EditingTask.AssignedToId,
+                Priority = EditingTask.Priority,
+                Status = EditingTask.Status,
+                DueDate = EditingTask.DueDate?.Date
+            };
+
+            await LoadProjectMembersAsync(EditingTask.ProjectId);
+        }
+        else
+        {
+            var defaultProjectId = AvailableProjects.Count == 1 ? AvailableProjects[0].Id : 0;
+            createModel = new CreateTaskModel
+            {
+                ProjectId = defaultProjectId,
+                Priority = TaskPriority.Medium
+            };
+
+            if (defaultProjectId > 0)
+            {
+                await LoadProjectMembersAsync(defaultProjectId);
+            }
+        }
+    }
+
+    private async Task OnCreateProjectChangedAsync(int projectId)
+    {
+        createModel.ProjectId = projectId;
+        createModel.AssignedToId = null;
+        projectMembers.Clear();
+
+        if (projectId > 0)
+        {
+            await LoadProjectMembersAsync(projectId);
+        }
+    }
+
+    private async Task LoadProjectMembersAsync(int projectId)
+    {
+        isLoadingMembers = true;
+        try
+        {
+            var result = await ProjectService.GetProjectMembersAsync(projectId);
+            projectMembers.Clear();
+
+            if (result.IsSuccess && result.Data is not null)
+            {
+                projectMembers.AddRange(result.Data);
+            }
+        }
+        finally
+        {
+            isLoadingMembers = false;
+        }
+    }
+
+    private async Task HandleCreateAsync()
+    {
+        errorMessage = null;
+        isSaving = true;
+
+        try
+        {
+            var result = await TaskService.CreateTaskAsync(createModel);
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to create task.";
+                return;
+            }
+
+            await OnTaskSaved.InvokeAsync(result.Data);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task HandleUpdateAsync()
+    {
+        if (EditingTask is null)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        isSaving = true;
+
+        try
+        {
+            var result = await TaskService.UpdateTaskAsync(EditingTask.Id, updateModel);
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to update task.";
+                return;
+            }
+
+            await OnTaskSaved.InvokeAsync(result.Data);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

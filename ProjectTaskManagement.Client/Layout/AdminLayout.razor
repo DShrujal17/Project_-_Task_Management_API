@@ -1,186 +1,20 @@
 @inherits LayoutComponentBase
-@using System.Security.Claims
-@inject IAuthService AuthService
-@inject NavigationManager Navigation
 
-<div class="oat-canvas admin-shell">
-    <div class="container-fluid px-3 px-lg-4 py-3 py-lg-4">
-        <!-- Mobile / Tablet Admin Top Bar -->
-        <header class="admin-mobile-bar d-lg-none mb-3">
-            <div class="d-flex align-items-center justify-content-between w-100">
-                <a class="admin-brand-lockup" href="admin/dashboard">
-                    <span class="admin-brand-mark" aria-hidden="true">
-                        <span class="admin-brand-accent"></span>
-                    </span>
-                    <div>
-                        <span class="admin-brand-name">TaskFlow</span>
-                        <span class="admin-brand-tag">Admin</span>
-                    </div>
-                </a>
-
-                <button type="button"
-                        class="admin-mobile-toggle"
-                        aria-label="Toggle admin menu"
-                        aria-expanded="@mobileDrawerOpen"
-                        @onclick="ToggleMobileDrawer">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
-            </div>
-
-            @if (mobileDrawerOpen)
-            {
-                <nav class="admin-mobile-drawer mt-3 pt-3" aria-label="Admin mobile navigation">
-                    <NavLink class="@DashboardNavLinkClass" href="admin/dashboard" Match="NavLinkMatch.All" @onclick="CloseMobileDrawer">
-                        Dashboard
-                    </NavLink>
-                    <NavLink class="admin-nav-link" href="admin/users" @onclick="CloseMobileDrawer">
-                        Users
-                    </NavLink>
-                    <NavLink class="admin-nav-link" href="admin/projects" @onclick="CloseMobileDrawer">
-                        Projects
-                    </NavLink>
-                    <NavLink class="admin-nav-link" href="admin/tasks" @onclick="CloseMobileDrawer">
-                        Tasks
-                    </NavLink>
-                    <NavLink class="admin-nav-link" href="admin/profile" @onclick="CloseMobileDrawer">
-                        Profile
-                    </NavLink>
-
-                    <div class="admin-drawer-divider my-2"></div>
-
-                    <a class="admin-nav-link" href="change-password" @onclick="CloseMobileDrawer">Change Password</a>
-                    <a class="admin-nav-link" href="" @onclick="CloseMobileDrawer">Public Home</a>
-                    <button type="button" class="admin-logout-btn mt-2 w-100" @onclick="HandleLogoutAsync">
-                        Logout
-                    </button>
-                </nav>
-            }
-        </header>
-
-        <div class="admin-frame">
-            <!-- Desktop Persistent Glass Sidebar -->
-            <aside class="admin-sidebar d-none d-lg-flex flex-column justify-content-between" aria-label="Admin sidebar navigation">
-                <div>
-                    <a class="admin-brand-lockup mb-4" href="admin/dashboard">
-                        <span class="admin-brand-mark" aria-hidden="true">
-                            <span class="admin-brand-accent"></span>
-                        </span>
-                        <div>
-                            <span class="admin-brand-name d-block">TaskFlow</span>
-                            <span class="admin-brand-tag">Admin Console</span>
-                        </div>
-                    </a>
-
-                    <div class="admin-nav-label mb-2">Workspace</div>
-                    <nav class="admin-nav-list">
-                        <NavLink class="@DashboardNavLinkClass" href="admin/dashboard" Match="NavLinkMatch.All">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <rect x="3" y="3" width="7" height="9" rx="2" />
-                                <rect x="14" y="3" width="7" height="5" rx="2" />
-                                <rect x="14" y="12" width="7" height="9" rx="2" />
-                                <rect x="3" y="16" width="7" height="5" rx="2" />
-                            </svg>
-                            <span>Dashboard</span>
-                        </NavLink>
-
-                        <NavLink class="admin-nav-link" href="admin/users">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                                <circle cx="9" cy="7" r="4" />
-                                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                            </svg>
-                            <span>Users</span>
-                        </NavLink>
-
-                        <NavLink class="admin-nav-link" href="admin/projects">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-                            </svg>
-                            <span>Projects</span>
-                        </NavLink>
-
-                        <NavLink class="admin-nav-link" href="admin/tasks">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <polyline points="9 11 12 14 22 4" />
-                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-                            </svg>
-                            <span>Tasks</span>
-                        </NavLink>
-
-                        <NavLink class="admin-nav-link" href="admin/profile">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                <circle cx="12" cy="7" r="4" />
-                            </svg>
-                            <span>Profile</span>
-                        </NavLink>
-                    </nav>
-                </div>
-
-                <div class="admin-sidebar-footer pt-3">
-                    <AuthorizeView>
-                        <Authorized>
-                            <div class="admin-user-chip mb-3">
-                                <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                                    <span class="admin-chip-name">@GetDisplayName(context.User)</span>
-                                    <span class="admin-chip-role">@GetRoleLabel(context.User)</span>
-                                </div>
-                                <div class="admin-chip-email">@GetEmail(context.User)</div>
-                            </div>
-                        </Authorized>
-                    </AuthorizeView>
-
-                    <div class="d-flex flex-column gap-1 mb-2">
-                        <a class="admin-secondary-link" href="change-password">Change Password</a>
-                        <a class="admin-secondary-link" href="">Public Home</a>
-                    </div>
-
-                    <button type="button" class="admin-logout-btn w-100" @onclick="HandleLogoutAsync">
-                        Logout
-                    </button>
-                </div>
-            </aside>
-
-            <!-- Main Content Area -->
-            <main class="admin-main">
-                @Body
-            </main>
-        </div>
-    </div>
-</div>
+<DashboardShell ConsoleTitle="Admin Console"
+                MobileTag="Admin"
+                BrandHref="admin/dashboard"
+                FallbackRoleLabel="Admin"
+                NavItems="@NavItems">
+    @Body
+</DashboardShell>
 
 @code {
-    private bool mobileDrawerOpen;
-
-    private string DashboardNavLinkClass
-    {
-        get
-        {
-            var relative = Navigation.ToBaseRelativePath(Navigation.Uri).TrimEnd('/');
-            var isRootAdmin = string.Equals(relative, "admin", StringComparison.OrdinalIgnoreCase);
-            return isRootAdmin ? "admin-nav-link active" : "admin-nav-link";
-        }
-    }
-
-    private void ToggleMobileDrawer() => mobileDrawerOpen = !mobileDrawerOpen;
-    private void CloseMobileDrawer() => mobileDrawerOpen = false;
-
-    private async Task HandleLogoutAsync()
-    {
-        mobileDrawerOpen = false;
-        await AuthService.LogoutAsync();
-        Navigation.NavigateTo("login");
-    }
-
-    private static string GetDisplayName(ClaimsPrincipal user) =>
-        user.FindFirst(ClaimTypes.Name)?.Value ?? "Administrator";
-
-    private static string GetEmail(ClaimsPrincipal user) =>
-        user.FindFirst(ClaimTypes.Email)?.Value ?? string.Empty;
-
-    private static string GetRoleLabel(ClaimsPrincipal user) =>
-        user.FindFirst(ClaimTypes.Role)?.Value ?? "Admin";
+    private static readonly IReadOnlyList<DashboardNavItem> NavItems =
+    [
+        new("admin/dashboard", "Dashboard", "dashboard", MatchAll: true, RootAlias: "admin"),
+        new("admin/users", "Users", "users"),
+        new("admin/projects", "Projects", "projects"),
+        new("admin/tasks", "Tasks", "tasks"),
+        new("admin/profile", "Profile", "profile")
+    ];
 }

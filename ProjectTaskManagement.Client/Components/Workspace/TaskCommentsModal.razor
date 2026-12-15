@@ -1,0 +1,198 @@
+@inject ITaskService TaskService
+
+@if (IsOpen && TaskItem is not null)
+{
+    <div class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="comments-modal-title">
+        <div class="admin-modal-panel" style="max-width: 620px;">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                    <div class="oat-pill mb-2">
+                        <span class="tomato-dot"></span>
+                        <span>Task Comments</span>
+                    </div>
+                    <h2 id="comments-modal-title" class="h4 fw-bold mb-0" style="color: var(--forest-green);">
+                        @TaskItem.Title
+                    </h2>
+                    <div class="small" style="color: var(--text-muted);">@TaskItem.ProjectName</div>
+                </div>
+                <button type="button" class="btn-action-sm" @onclick="CloseAsync" disabled="@isBusy">
+                    Close
+                </button>
+            </div>
+
+            <StatusAlert Message="@errorMessage" IsError="true" />
+
+            <EditForm Model="@commentModel" OnValidSubmit="HandleAddCommentAsync" class="mb-3">
+                <DataAnnotationsValidator />
+                <div class="d-flex flex-column gap-2">
+                    <InputTextArea @bind-Value="commentModel.Comment"
+                                   rows="2"
+                                   class="form-control admin-filter-input w-100"
+                                   placeholder="Write an update or review note..."
+                                   disabled="@isBusy" />
+                    <ValidationMessage For="@(() => commentModel.Comment)" class="text-danger small d-block" />
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn-forest py-2 px-3" disabled="@isBusy">
+                            @(isBusy ? "Posting..." : "Add Comment")
+                        </button>
+                    </div>
+                </div>
+            </EditForm>
+
+            @if (isLoading)
+            {
+                <LoadingSpinner Message="Loading comments..." />
+            }
+            else if (comments.Count == 0)
+            {
+                <div class="admin-empty-state">
+                    No comments on this task yet.
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2" style="max-height: 300px; overflow-y: auto;">
+                    @foreach (var comment in comments)
+                    {
+                        <div class="p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                <div>
+                                    <span class="fw-semibold small" style="color: var(--forest-green);">@comment.AuthorName</span>
+                                    <span class="small ms-2" style="color: var(--text-muted);">
+                                        @comment.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm")
+                                    </span>
+                                </div>
+                                <button type="button"
+                                        class="btn-action-danger"
+                                        disabled="@isBusy"
+                                        @onclick="() => HandleDeleteCommentAsync(comment.Id)">
+                                    Delete
+                                </button>
+                            </div>
+                            <div class="small" style="color: var(--text-ink); white-space: pre-wrap;">@comment.Comment</div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private readonly List<TaskCommentModel> comments = [];
+    private CreateTaskCommentModel commentModel = new();
+    private int loadedTaskId;
+    private bool isLoading;
+    private bool isBusy;
+    private string? errorMessage;
+
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter]
+    public TaskModel? TaskItem { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!IsOpen || TaskItem is null)
+        {
+            loadedTaskId = 0;
+            return;
+        }
+
+        if (loadedTaskId != TaskItem.Id)
+        {
+            loadedTaskId = TaskItem.Id;
+            commentModel = new CreateTaskCommentModel();
+            errorMessage = null;
+            await LoadCommentsAsync();
+        }
+    }
+
+    private async Task LoadCommentsAsync()
+    {
+        if (TaskItem is null)
+        {
+            return;
+        }
+
+        isLoading = true;
+        try
+        {
+            var result = await TaskService.GetCommentsAsync(TaskItem.Id);
+            comments.Clear();
+
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to load task comments.";
+                return;
+            }
+
+            comments.AddRange(result.Data);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleAddCommentAsync()
+    {
+        if (TaskItem is null)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        isBusy = true;
+
+        try
+        {
+            var result = await TaskService.AddCommentAsync(TaskItem.Id, commentModel);
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to add comment.";
+                return;
+            }
+
+            commentModel = new CreateTaskCommentModel();
+            await LoadCommentsAsync();
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task HandleDeleteCommentAsync(int commentId)
+    {
+        if (TaskItem is null)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        isBusy = true;
+
+        try
+        {
+            var result = await TaskService.DeleteCommentAsync(TaskItem.Id, commentId);
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to delete comment.";
+                return;
+            }
+
+            await LoadCommentsAsync();
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

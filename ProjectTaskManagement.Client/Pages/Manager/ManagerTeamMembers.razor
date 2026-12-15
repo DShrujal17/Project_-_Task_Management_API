@@ -1,0 +1,372 @@
+@page "/manager/team"
+@layout ManagerLayout
+@attribute [Authorize(Roles = "Manager")]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@inject IProjectService ProjectService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Team Members - Manager - TaskFlow</PageTitle>
+
+<div class="d-flex flex-column gap-4">
+    <section class="admin-glass-card p-3 p-md-4">
+        <div class="admin-section-header">
+            <div>
+                <div class="oat-pill mb-2">
+                    <span class="tomato-dot"></span>
+                    <span>Team Coordination</span>
+                </div>
+                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">Team Members</h1>
+                <p class="small mb-0" style="color: var(--text-muted);">
+                    Add employees to projects you manage and oversee memberships across your authorized projects.
+                </p>
+            </div>
+            <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadTeamAsync" disabled="@isLoading">
+                Refresh
+            </button>
+        </div>
+    </section>
+
+    <StatusAlert Message="@errorMessage" IsError="true" />
+    <StatusAlert Message="@successMessage" IsError="false" />
+
+    <!-- Add Member Panel -->
+    <section class="admin-glass-card p-3 p-md-4">
+        <h2 class="h6 fw-bold mb-3" style="color: var(--forest-green);">Add Member to an Owned Project</h2>
+
+        @if (OwnedProjects.Count == 0)
+        {
+            <div class="small" style="color: var(--text-muted);">
+                Create or own a project first before adding team members.
+            </div>
+        }
+        else
+        {
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label for="team-target-project" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Project</label>
+                    <select id="team-target-project" class="admin-filter-select w-100" @bind="addProjectId" disabled="@isBusy">
+                        <option value="0">Select owned project...</option>
+                        @foreach (var project in OwnedProjects)
+                        {
+                            <option value="@project.Id">@project.Name</option>
+                        }
+                    </select>
+                </div>
+
+                @if (EligibleColleaguesForSelectedProject.Count > 0)
+                {
+                    <div class="col-12 col-md-4">
+                        <label for="team-known-user" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Known Colleague</label>
+                        <select id="team-known-user" class="admin-filter-select w-100" @bind="addSelectedUserId" disabled="@(isBusy || addProjectId <= 0)">
+                            <option value="0">Select colleague or enter ID...</option>
+                            @foreach (var user in EligibleColleaguesForSelectedProject)
+                            {
+                                <option value="@user.Id">@user.FullName (@user.Role) — #@user.Id</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div class="col-12 col-md-2">
+                    <label for="team-user-id" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Or User ID</label>
+                    <input id="team-user-id"
+                           type="number"
+                           min="1"
+                           class="admin-filter-input w-100"
+                           placeholder="e.g. 4"
+                           @bind="addManualUserId"
+                           disabled="@(isBusy || addProjectId <= 0)" />
+                </div>
+
+                <div class="col-12 col-md-2">
+                    <button type="button"
+                            class="btn-forest w-100 py-2 px-3"
+                            disabled="@(isBusy || addProjectId <= 0 || EffectiveAddUserId <= 0)"
+                            @onclick="HandleAddMemberAsync">
+                        @(isBusy ? "Adding..." : "Add Member")
+                    </button>
+                </div>
+            </div>
+        }
+    </section>
+
+    <!-- Memberships Table -->
+    <section class="admin-glass-card p-3 p-md-4">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <input type="search"
+                   class="admin-filter-input flex-grow-1"
+                   style="min-width: 220px;"
+                   placeholder="Search member by name, email, or project..."
+                   @bind="searchTerm"
+                   @bind:event="oninput" />
+
+            <select class="admin-filter-select" @bind="projectFilterId">
+                <option value="">All Authorized Projects</option>
+                @foreach (var project in projects)
+                {
+                    <option value="@project.Id">@project.Name</option>
+                }
+            </select>
+        </div>
+
+        @if (isLoading)
+        {
+            <LoadingSpinner Message="Loading project memberships..." />
+        }
+        else if (FilteredMemberships.Count == 0)
+        {
+            <div class="admin-empty-state">
+                @(memberships.Count == 0 ? "No members are currently assigned to your authorized projects." : "No team members match your filters.")
+            </div>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Member</th>
+                            <th>Role</th>
+                            <th>Project</th>
+                            <th>Joined</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in FilteredMemberships)
+                        {
+                            var canRemove = row.IsOwnedProject;
+                            <tr>
+                                <td class="small" style="color: var(--text-muted);">#@row.Member.UserId</td>
+                                <td>
+                                    <div class="fw-semibold">@row.Member.FullName</div>
+                                    <div class="small" style="color: var(--text-muted);">@row.Member.Email</div>
+                                </td>
+                                <td>
+                                    <span class="status-pill @AdminFormatters.GetRoleBadgeClass(row.Member.Role)">@row.Member.Role</span>
+                                </td>
+                                <td class="small fw-semibold" style="color: var(--forest-green);">@row.ProjectName</td>
+                                <td class="small" style="color: var(--text-muted); white-space: nowrap;">
+                                    @row.Member.JoinedAt.ToLocalTime().ToString("MMM dd, yyyy")
+                                </td>
+                                <td class="text-end">
+                                    @if (canRemove)
+                                    {
+                                        @if (confirmRemoveKey == row.Key)
+                                        {
+                                            <div class="d-inline-flex gap-1">
+                                                <button type="button" class="btn-action-danger" disabled="@isBusy" @onclick="() => ConfirmRemoveAsync(row)">
+                                                    Confirm
+                                                </button>
+                                                <button type="button" class="btn-action-sm" disabled="@isBusy" @onclick="() => confirmRemoveKey = null">
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn-action-danger" @onclick="() => confirmRemoveKey = row.Key">
+                                                Remove
+                                            </button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="small" style="color: var(--text-muted);">Read only</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private sealed record MembershipRow(string Key, ProjectMemberModel Member, string ProjectName, bool IsOwnedProject);
+
+    private readonly List<ProjectModel> projects = [];
+    private readonly List<MembershipRow> memberships = [];
+    private readonly List<UserProfileModel> knownUsers = [];
+
+    private int currentManagerId;
+    private bool isLoading = true;
+    private bool isBusy;
+    private string? errorMessage;
+    private string? successMessage;
+
+    private string searchTerm = string.Empty;
+    private string projectFilterId = string.Empty;
+
+    private int addProjectId;
+    private int addSelectedUserId;
+    private int? addManualUserId;
+    private string? confirmRemoveKey;
+
+    private IReadOnlyList<ProjectModel> OwnedProjects =>
+        projects.Where(p => p.CreatedById == currentManagerId).ToList();
+
+    private int EffectiveAddUserId =>
+        addManualUserId is > 0 ? addManualUserId.Value : addSelectedUserId;
+
+    private IReadOnlyList<UserProfileModel> EligibleColleaguesForSelectedProject
+    {
+        get
+        {
+            if (addProjectId <= 0)
+            {
+                return knownUsers;
+            }
+
+            var existingIds = memberships
+                .Where(m => m.Member.ProjectId == addProjectId)
+                .Select(m => m.Member.UserId)
+                .ToHashSet();
+
+            return knownUsers.Where(u => !existingIds.Contains(u.Id)).ToList();
+        }
+    }
+
+    private IReadOnlyList<MembershipRow> FilteredMemberships =>
+        memberships.Where(row =>
+            (string.IsNullOrWhiteSpace(searchTerm) ||
+             row.Member.FullName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+             row.Member.Email.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+             row.ProjectName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
+            (!int.TryParse(projectFilterId, out var pid) || row.Member.ProjectId == pid)
+        ).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out currentManagerId);
+
+        await LoadTeamAsync();
+    }
+
+    private async Task LoadTeamAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        confirmRemoveKey = null;
+
+        try
+        {
+            var projectsResult = await ProjectService.GetProjectsAsync();
+            projects.Clear();
+            memberships.Clear();
+            knownUsers.Clear();
+
+            if (!projectsResult.IsSuccess || projectsResult.Data is null)
+            {
+                errorMessage = projectsResult.ErrorMessage ?? "Unable to load authorized projects.";
+                return;
+            }
+
+            projects.AddRange(projectsResult.Data);
+            if (addProjectId == 0 && OwnedProjects.Count == 1)
+            {
+                addProjectId = OwnedProjects[0].Id;
+            }
+
+            var memberTasks = projects.Select(async p => (Project: p, Result: await ProjectService.GetProjectMembersAsync(p.Id))).ToList();
+            var memberResults = await Task.WhenAll(memberTasks);
+
+            var usersById = new Dictionary<int, UserProfileModel>();
+            foreach (var (project, result) in memberResults)
+            {
+                if (!result.IsSuccess || result.Data is null)
+                {
+                    errorMessage ??= result.ErrorMessage;
+                    continue;
+                }
+
+                var owned = project.CreatedById == currentManagerId;
+                foreach (var member in result.Data)
+                {
+                    memberships.Add(new MembershipRow($"{project.Id}:{member.UserId}", member, project.Name, owned));
+
+                    if (!usersById.ContainsKey(member.UserId))
+                    {
+                        usersById[member.UserId] = new UserProfileModel
+                        {
+                            Id = member.UserId,
+                            FullName = member.FullName,
+                            Email = member.Email,
+                            Role = member.Role,
+                            IsActive = true
+                        };
+                    }
+                }
+            }
+
+            knownUsers.AddRange(usersById.Values.OrderBy(u => u.FullName));
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleAddMemberAsync()
+    {
+        var targetUserId = EffectiveAddUserId;
+        if (addProjectId <= 0 || targetUserId <= 0)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        successMessage = null;
+        isBusy = true;
+
+        try
+        {
+            var result = await ProjectService.AddProjectMemberAsync(addProjectId, targetUserId);
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to add team member.";
+                return;
+            }
+
+            addSelectedUserId = 0;
+            addManualUserId = null;
+            successMessage = $"Added {result.Data.FullName} to the project.";
+            await LoadTeamAsync();
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task ConfirmRemoveAsync(MembershipRow row)
+    {
+        errorMessage = null;
+        successMessage = null;
+        isBusy = true;
+
+        try
+        {
+            var result = await ProjectService.RemoveProjectMemberAsync(row.Member.ProjectId, row.Member.UserId);
+            confirmRemoveKey = null;
+
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to remove team member.";
+                return;
+            }
+
+            successMessage = $"Removed {row.Member.FullName} from \"{row.ProjectName}\".";
+            await LoadTeamAsync();
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+}

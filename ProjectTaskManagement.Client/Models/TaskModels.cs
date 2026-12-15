@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace ProjectTaskManagement.Client.Models;
 
 public enum TaskItemStatus
@@ -42,4 +44,72 @@ public class TaskFilterModel
     public string? Search { get; set; }
     public string? SortBy { get; set; }
     public string? SortOrder { get; set; }
+}
+
+public class CreateTaskModel
+{
+    [Required(ErrorMessage = "Task title is required.")]
+    [StringLength(200, MinimumLength = 2, ErrorMessage = "Title must be between 2 and 200 characters.")]
+    public string Title { get; set; } = string.Empty;
+
+    [MaxLength(2000, ErrorMessage = "Description must not exceed 2000 characters.")]
+    public string? Description { get; set; }
+
+    [Required(ErrorMessage = "Project is required.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a project.")]
+    public int ProjectId { get; set; }
+
+    public int? AssignedToId { get; set; }
+
+    [Required(ErrorMessage = "Priority is required.")]
+    [EnumDataType(typeof(TaskPriority))]
+    public TaskPriority Priority { get; set; } = TaskPriority.Medium;
+
+    public DateTime? DueDate { get; set; }
+}
+
+public class UpdateTaskModel
+{
+    [Required(ErrorMessage = "Task title is required.")]
+    [StringLength(200, MinimumLength = 2, ErrorMessage = "Title must be between 2 and 200 characters.")]
+    public string Title { get; set; } = string.Empty;
+
+    [MaxLength(2000, ErrorMessage = "Description must not exceed 2000 characters.")]
+    public string? Description { get; set; }
+
+    public int? AssignedToId { get; set; }
+
+    [Required(ErrorMessage = "Priority is required.")]
+    [EnumDataType(typeof(TaskPriority))]
+    public TaskPriority Priority { get; set; } = TaskPriority.Medium;
+
+    [Required(ErrorMessage = "Status is required.")]
+    [EnumDataType(typeof(TaskItemStatus))]
+    public TaskItemStatus Status { get; set; } = TaskItemStatus.ToDo;
+
+    public DateTime? DueDate { get; set; }
+}
+
+public class UpdateTaskStatusModel
+{
+    [Required]
+    [EnumDataType(typeof(TaskItemStatus))]
+    public TaskItemStatus Status { get; set; }
+}
+
+public class TaskCommentModel
+{
+    public int Id { get; set; }
+    public int TaskId { get; set; }
+    public int UserId { get; set; }
+    public string AuthorName { get; set; } = string.Empty;
+    public string Comment { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+}
+
+public class CreateTaskCommentModel
+{
+    [Required(ErrorMessage = "Comment text is required.")]
+    [StringLength(2000, MinimumLength = 1, ErrorMessage = "Comment must be between 1 and 2000 characters.")]
+    public string Comment { get; set; } = string.Empty;
 }

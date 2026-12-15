@@ -186,9 +186,12 @@
             return;
         }
 
-        var defaultRoute = authState.User.IsInRole(nameof(UserRole.Admin))
-            ? "admin/dashboard"
-            : "";
+        var defaultRoute = authState.User switch
+        {
+            var u when u.IsInRole(nameof(UserRole.Admin)) => "admin/dashboard",
+            var u when u.IsInRole(nameof(UserRole.Manager)) => "manager/dashboard",
+            _ => ""
+        };
 
         Navigation.NavigateTo(defaultRoute, replace: true);
     }
@@ -220,9 +223,12 @@
                 return;
             }
 
-            var destination = result.Data.User.Role == UserRole.Admin
-                ? "admin/dashboard"
-                : "";
+            var destination = result.Data.User.Role switch
+            {
+                UserRole.Admin => "admin/dashboard",
+                UserRole.Manager => "manager/dashboard",
+                _ => ""
+            };
 
             Navigation.NavigateTo(destination, replace: true);
         }

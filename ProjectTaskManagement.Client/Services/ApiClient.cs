@@ -42,6 +42,14 @@ public class ApiClient
         return await SendAsync<TResponse>(HttpMethod.Put, uri, JsonContent.Create(payload), cancellationToken);
     }
 
+    public async Task<ApiResult<TResponse>> PatchAsync<TRequest, TResponse>(
+        string uri,
+        TRequest payload,
+        CancellationToken cancellationToken = default)
+    {
+        return await SendAsync<TResponse>(HttpMethod.Patch, uri, JsonContent.Create(payload), cancellationToken);
+    }
+
     public async Task<ApiResult> DeleteAsync(string uri, CancellationToken cancellationToken = default)
     {
         try

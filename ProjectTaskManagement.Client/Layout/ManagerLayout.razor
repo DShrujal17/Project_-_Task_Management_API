@@ -1,0 +1,20 @@
+@inherits LayoutComponentBase
+
+<DashboardShell ConsoleTitle="Manager Console"
+                MobileTag="Manager"
+                BrandHref="manager/dashboard"
+                FallbackRoleLabel="Manager"
+                NavItems="@NavItems">
+    @Body
+</DashboardShell>
+
+@code {
+    private static readonly IReadOnlyList<DashboardNavItem> NavItems =
+    [
+        new("manager/dashboard", "Dashboard", "dashboard", MatchAll: true, RootAlias: "manager"),
+        new("manager/projects", "My Projects", "projects"),
+        new("manager/team", "Team Members", "users"),
+        new("manager/tasks", "Tasks", "tasks"),
+        new("manager/profile", "Profile", "profile")
+    ];
+}

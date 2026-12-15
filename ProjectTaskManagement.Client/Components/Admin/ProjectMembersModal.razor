@@ -22,24 +22,48 @@
             <StatusAlert Message="@errorMessage" IsError="true" />
             <StatusAlert Message="@successMessage" IsError="false" />
 
-            <div class="p-3 rounded-4 mb-3" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
-                <div class="fw-semibold small mb-2" style="color: var(--forest-green);">Add Team Member</div>
-                <div class="d-flex flex-column flex-sm-row gap-2">
-                    <select class="form-select admin-filter-select flex-grow-1" @bind="selectedUserId" disabled="@(isBusy || EligibleUsers.Count == 0)">
-                        <option value="0">@(EligibleUsers.Count == 0 ? "No eligible active users available" : "Select an active user...")</option>
-                        @foreach (var user in EligibleUsers)
-                        {
-                            <option value="@user.Id">@user.FullName (@user.Role) — @user.Email</option>
-                        }
-                    </select>
-                    <button type="button"
-                            class="btn-forest py-2 px-3"
-                            disabled="@(isBusy || selectedUserId <= 0)"
-                            @onclick="HandleAddMemberAsync">
-                        Add Member
-                    </button>
+            @if (CanManageMembers)
+            {
+                <div class="p-3 rounded-4 mb-3" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                    <div class="fw-semibold small mb-2" style="color: var(--forest-green);">Add Team Member</div>
+                    @if (AllUsers.Count > 0 || !AllowManualUserIdEntry)
+                    {
+                        <div class="d-flex flex-column flex-sm-row gap-2 mb-2">
+                            <select class="form-select admin-filter-select flex-grow-1" @bind="selectedUserId" disabled="@(isBusy || EligibleUsers.Count == 0)">
+                                <option value="0">@(EligibleUsers.Count == 0 ? "No eligible known users available" : "Select a user...")</option>
+                                @foreach (var user in EligibleUsers)
+                                {
+                                    <option value="@user.Id">@user.FullName (@user.Role) — @user.Email</option>
+                                }
+                            </select>
+                            <button type="button"
+                                    class="btn-forest py-2 px-3"
+                                    disabled="@(isBusy || selectedUserId <= 0)"
+                                    @onclick="HandleAddSelectedMemberAsync">
+                                Add Member
+                            </button>
+                        </div>
+                    }
+
+                    @if (AllowManualUserIdEntry)
+                    {
+                        <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
+                            <input type="number"
+                                   min="1"
+                                   class="form-control admin-filter-input flex-grow-1"
+                                   placeholder="Or enter Employee / User ID (e.g. 4)"
+                                   @bind="manualUserId"
+                                   disabled="@isBusy" />
+                            <button type="button"
+                                    class="btn-oat-outline py-2 px-3"
+                                    disabled="@(isBusy || !manualUserId.HasValue || manualUserId.Value <= 0)"
+                                    @onclick="HandleAddManualMemberAsync">
+                                Add by User ID
+                            </button>
+                        </div>
+                    }
                 </div>
-            </div>
+            }
 
             @if (isLoading)
             {
@@ -80,12 +104,19 @@
                                         @member.JoinedAt.ToLocalTime().ToString("MMM dd, yyyy")
                                     </td>
                                     <td class="text-end">
-                                        <button type="button"
-                                                class="btn-action-danger"
-                                                disabled="@isBusy"
-                                                @onclick="() => HandleRemoveMemberAsync(member)">
-                                            Remove
-                                        </button>
+                                        @if (CanManageMembers)
+                                        {
+                                            <button type="button"
+                                                    class="btn-action-danger"
+                                                    disabled="@isBusy"
+                                                    @onclick="() => HandleRemoveMemberAsync(member)">
+                                                Remove
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="small" style="color: var(--text-muted);">View only</span>
+                                        }
                                     </td>
                                 </tr>
                             }
@@ -101,6 +132,7 @@
     private readonly List<ProjectMemberModel> members = [];
     private int loadedProjectId;
     private int selectedUserId;
+    private int? manualUserId;
     private bool isLoading;
     private bool isBusy;
     private string? errorMessage;
@@ -114,6 +146,12 @@
 
     [Parameter]
     public IReadOnlyList<UserProfileModel> AllUsers { get; set; } = [];
+
+    [Parameter]
+    public bool AllowManualUserIdEntry { get; set; }
+
+    [Parameter]
+    public bool CanManageMembers { get; set; } = true;
 
     [Parameter]
     public EventCallback OnClose { get; set; }
@@ -140,6 +178,7 @@
         {
             loadedProjectId = Project.Id;
             selectedUserId = 0;
+            manualUserId = null;
             errorMessage = null;
             successMessage = null;
             await LoadMembersAsync();
@@ -173,9 +212,14 @@
         }
     }
 
-    private async Task HandleAddMemberAsync()
+    private Task HandleAddSelectedMemberAsync() => AddMemberByIdAsync(selectedUserId);
+
+    private Task HandleAddManualMemberAsync() =>
+        manualUserId.HasValue ? AddMemberByIdAsync(manualUserId.Value) : Task.CompletedTask;
+
+    private async Task AddMemberByIdAsync(int userId)
     {
-        if (Project is null || selectedUserId <= 0)
+        if (Project is null || userId <= 0)
         {
             return;
         }
@@ -186,7 +230,7 @@
 
         try
         {
-            var result = await ProjectService.AddProjectMemberAsync(Project.Id, selectedUserId);
+            var result = await ProjectService.AddProjectMemberAsync(Project.Id, userId);
             if (!result.IsSuccess || result.Data is null)
             {
                 errorMessage = result.ErrorMessage ?? "Unable to add project member.";
@@ -194,6 +238,7 @@
             }
 
             selectedUserId = 0;
+            manualUserId = null;
             successMessage = $"{result.Data.FullName} added to the project.";
             await LoadMembersAsync();
             await OnMembersChanged.InvokeAsync();
