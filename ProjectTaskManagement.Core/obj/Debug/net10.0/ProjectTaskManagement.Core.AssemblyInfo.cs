@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ProjectTaskManagement.Core")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4e0b1296af1580b9e6c62abdd747ebcebb624188")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+016065c09a13e3e11489b228f906ce99a715483e")]
 [assembly: System.Reflection.AssemblyProductAttribute("ProjectTaskManagement.Core")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ProjectTaskManagement.Core")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
