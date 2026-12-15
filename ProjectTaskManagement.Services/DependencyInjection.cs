@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<IProjectService, ProjectService>();
         services.AddScoped<ITaskService, TaskService>();
         services.AddScoped<ITaskCommentService, TaskCommentService>();
+        services.AddScoped<IDashboardService, DashboardService>();
 
         return services;
     }
