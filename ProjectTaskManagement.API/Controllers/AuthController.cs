@@ -1,6 +1,6 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ProjectTaskManagement.API.Authorization;
 using ProjectTaskManagement.API.Middleware;
 using ProjectTaskManagement.Services.DTOs.Auth;
 using ProjectTaskManagement.Services.DTOs.Users;
@@ -10,7 +10,7 @@ namespace ProjectTaskManagement.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Policy = AuthorizationPolicies.EmployeeOrAbove)]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
@@ -47,8 +47,7 @@ public class AuthController : ControllerBase
         [FromBody] ChangePasswordRequestDto request,
         CancellationToken cancellationToken)
     {
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(userIdValue, out var userId))
+        if (!User.TryGetUserId(out var userId))
         {
             return Unauthorized();
         }
@@ -68,8 +67,7 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetCurrentUser(CancellationToken cancellationToken)
     {
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(userIdValue, out var userId))
+        if (!User.TryGetUserId(out var userId))
         {
             return Unauthorized();
         }

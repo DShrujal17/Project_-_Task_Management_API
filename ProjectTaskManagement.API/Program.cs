@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using ProjectTaskManagement.API.Authorization;
 using ProjectTaskManagement.API.Middleware;
 using ProjectTaskManagement.Infrastructure;
 using ProjectTaskManagement.Services;
@@ -72,7 +74,21 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+
+    options.AddPolicy(AuthorizationPolicies.AdminOnly, policy =>
+        policy.RequireRole(RoleNames.Admin));
+
+    options.AddPolicy(AuthorizationPolicies.ManagerOrAdmin, policy =>
+        policy.RequireRole(RoleNames.Admin, RoleNames.Manager));
+
+    options.AddPolicy(AuthorizationPolicies.EmployeeOrAbove, policy =>
+        policy.RequireRole(RoleNames.Admin, RoleNames.Manager, RoleNames.Employee));
+});
 
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -84,7 +100,7 @@ await app.Services.SeedAdminAsync();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/openapi/v1.json", "Project & Task Management API v1");
