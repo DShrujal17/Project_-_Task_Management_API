@@ -227,9 +227,6 @@ C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Cl
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\icudt_EFIGS.tptq2av103.dat
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\icudt_no_CJK.lfu7j35m59.dat
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\Microsoft.DotNet.HotReload.WebAssembly.Browser.cfhr4kfztu.wasm
-C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\ProjectTaskManagement.Client.yvc5ne15lm.wasm
-C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\ProjectTaskManagement.Client.gu8a2di2i4.pdb
-C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\dotnet.bsp3m2kzl2.js
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\blazor.webassembly.sqtsbfbg9z.js.gz
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\Microsoft.AspNetCore.Authorization.xxc1yudev3.wasm.gz
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\Microsoft.AspNetCore.Components.528v0zo5nb.wasm.gz
@@ -438,9 +435,6 @@ C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Cl
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\icudt_EFIGS.tptq2av103.dat.gz
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\icudt_no_CJK.lfu7j35m59.dat.gz
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\Microsoft.DotNet.HotReload.WebAssembly.Browser.cfhr4kfztu.wasm.gz
-C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\ProjectTaskManagement.Client.yvc5ne15lm.wasm.gz
-C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\ProjectTaskManagement.Client.gu8a2di2i4.pdb.gz
-C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\dotnet.bsp3m2kzl2.js.gz
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\ProjectTaskManagement.Client.staticwebassets.runtime.json
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\ProjectTaskManagement.Client.staticwebassets.endpoints.json
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\ProjectTaskManagement.Client.dll
@@ -1124,10 +1118,6 @@ C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Cl
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\o3bb2ne6kw-{0}-tptq2av103-tptq2av103.gz
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\nws3csz9zp-{0}-lfu7j35m59-lfu7j35m59.gz
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\4o2k8x9qr4-{0}-cfhr4kfztu-cfhr4kfztu.gz
-C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\adusugk0yt-{0}-yvc5ne15lm-yvc5ne15lm.gz
-C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\swrjs9ko0m-{0}-gu8a2di2i4-gu8a2di2i4.gz
-C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\c8tua4nr5m-{0}-bsp3m2kzl2-bsp3m2kzl2.gz
-C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\g96kxtditz-{0}-fqi3pbkry2-fqi3pbkry2.gz
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\staticwebassets.build.json
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\staticwebassets.build.json.cache
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\staticwebassets.development.json
@@ -1135,3 +1125,13 @@ C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Cl
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\swae.build.ex.cache
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\ProjectT.2C34E2E5.Up2Date
 C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\ref\ProjectTaskManagement.Client.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\ProjectTaskManagement.Client.hrbrh4kz0b.wasm
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\ProjectTaskManagement.Client.u3sdt65lox.pdb
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\dotnet.e9ehijh82b.js
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\ProjectTaskManagement.Client.hrbrh4kz0b.wasm.gz
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\ProjectTaskManagement.Client.u3sdt65lox.pdb.gz
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\bin\Debug\net10.0\wwwroot\_framework\dotnet.e9ehijh82b.js.gz
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\adusugk0yt-{0}-hrbrh4kz0b-hrbrh4kz0b.gz
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\swrjs9ko0m-{0}-u3sdt65lox-u3sdt65lox.gz
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\c8tua4nr5m-{0}-e9ehijh82b-e9ehijh82b.gz
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Client\obj\Debug\net10.0\compressed\g96kxtditz-{0}-d8i4qftw5r-d8i4qftw5r.gz
