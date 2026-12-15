@@ -1,6 +1,7 @@
 using ProjectTaskManagement.Core.Entities;
 using ProjectTaskManagement.Core.Enums;
 using ProjectTaskManagement.Core.Interfaces;
+using ProjectTaskManagement.Core.Models;
 using ProjectTaskManagement.Services.Common;
 using ProjectTaskManagement.Services.DTOs.Tasks;
 using ProjectTaskManagement.Services.Interfaces;
@@ -29,20 +30,16 @@ public class TaskService : ITaskService
     public async Task<ServiceResult<IReadOnlyList<TaskDto>>> GetTasksAsync(
         int currentUserId,
         UserRole currentUserRole,
-        int? projectId = null,
+        TaskQueryDto? query = null,
         CancellationToken cancellationToken = default)
     {
-        if (projectId.HasValue)
+        if (query?.ProjectId is int projectId)
         {
-            return await GetTasksByProjectAsync(projectId.Value, currentUserId, currentUserRole, cancellationToken);
+            return await GetTasksByProjectAsync(projectId, currentUserId, currentUserRole, query, cancellationToken);
         }
 
-        var tasks = currentUserRole switch
-        {
-            UserRole.Admin => await _taskRepository.GetAllAsync(cancellationToken),
-            UserRole.Manager => await _taskRepository.GetByManagerIdAsync(currentUserId, cancellationToken),
-            _ => await _taskRepository.GetByAssigneeIdAsync(currentUserId, cancellationToken)
-        };
+        var criteria = BuildCriteria(currentUserId, currentUserRole, onlyAssigned: false, projectId: null, query);
+        var tasks = await _taskRepository.QueryAsync(criteria, cancellationToken);
 
         return ServiceResult<IReadOnlyList<TaskDto>>.Success(tasks.Select(t => t.ToDto()).ToList());
     }
@@ -51,6 +48,7 @@ public class TaskService : ITaskService
         int projectId,
         int currentUserId,
         UserRole currentUserRole,
+        TaskQueryDto? query = null,
         CancellationToken cancellationToken = default)
     {
         if (projectId <= 0)
@@ -72,22 +70,30 @@ public class TaskService : ITaskService
             return ServiceResult<IReadOnlyList<TaskDto>>.Fail(ServiceErrorType.Forbidden, "You are not authorized to access tasks in this project.");
         }
 
-        var tasks = await _taskRepository.GetByProjectIdAsync(projectId, cancellationToken);
+        var criteria = BuildCriteria(
+            currentUserId,
+            currentUserRole,
+            onlyAssigned: !isManagerOrAdminOwner,
+            projectId: projectId,
+            query);
 
-        // Employees and non-owner members only see tasks assigned to them.
-        if (!isManagerOrAdminOwner)
-        {
-            tasks = tasks.Where(t => t.AssignedToId == currentUserId).ToList();
-        }
-
+        var tasks = await _taskRepository.QueryAsync(criteria, cancellationToken);
         return ServiceResult<IReadOnlyList<TaskDto>>.Success(tasks.Select(t => t.ToDto()).ToList());
     }
 
     public async Task<IReadOnlyList<TaskDto>> GetMyTasksAsync(
         int currentUserId,
+        TaskQueryDto? query = null,
         CancellationToken cancellationToken = default)
     {
-        var tasks = await _taskRepository.GetByAssigneeIdAsync(currentUserId, cancellationToken);
+        var criteria = BuildCriteria(
+            currentUserId,
+            UserRole.Employee,
+            onlyAssigned: true,
+            projectId: query?.ProjectId,
+            query);
+
+        var tasks = await _taskRepository.QueryAsync(criteria, cancellationToken);
         return tasks.Select(t => t.ToDto()).ToList();
     }
 
@@ -371,5 +377,58 @@ public class TaskService : ITaskService
             (TaskStatusEnum.InReview, TaskStatusEnum.Completed) => true,
             _ => false
         };
+    }
+
+    private static TaskFilterCriteria BuildCriteria(
+        int currentUserId,
+        UserRole currentUserRole,
+        bool onlyAssigned,
+        int? projectId,
+        TaskQueryDto? query)
+    {
+        var sortBy = ParseSortField(query?.SortBy);
+        var sortDescending = ParseSortDescending(sortBy, query?.SortOrder);
+
+        return new TaskFilterCriteria
+        {
+            CurrentUserId = currentUserId,
+            CurrentUserRole = currentUserRole,
+            OnlyAssignedToCurrentUser = onlyAssigned,
+            ProjectId = projectId,
+            Status = query?.Status,
+            Priority = query?.Priority,
+            DueDate = query?.DueDate,
+            DueFrom = query?.DueFrom,
+            DueTo = query?.DueTo,
+            Search = query?.Search,
+            SortBy = sortBy,
+            SortDescending = sortDescending
+        };
+    }
+
+    private static TaskSortField ParseSortField(string? sortBy)
+    {
+        if (string.IsNullOrWhiteSpace(sortBy))
+        {
+            return TaskSortField.Default;
+        }
+
+        return sortBy.Trim().ToLowerInvariant() switch
+        {
+            "duedate" => TaskSortField.DueDate,
+            "priority" => TaskSortField.Priority,
+            "createddate" or "createdat" => TaskSortField.CreatedDate,
+            _ => TaskSortField.Default
+        };
+    }
+
+    private static bool ParseSortDescending(TaskSortField sortBy, string? sortOrder)
+    {
+        if (!string.IsNullOrWhiteSpace(sortOrder))
+        {
+            return string.Equals(sortOrder.Trim(), "desc", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return sortBy is TaskSortField.Priority or TaskSortField.CreatedDate or TaskSortField.Default;
     }
 }

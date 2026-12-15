@@ -25,7 +25,7 @@ public class TasksController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetTasks(
-        [FromQuery] int? projectId,
+        [FromQuery] TaskQueryDto query,
         CancellationToken cancellationToken)
     {
         if (!User.TryGetCurrentUser(out var userId, out var userRole))
@@ -33,20 +33,23 @@ public class TasksController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _taskService.GetTasksAsync(userId, userRole, projectId, cancellationToken);
+        var result = await _taskService.GetTasksAsync(userId, userRole, query, cancellationToken);
         return result.IsSuccess ? Ok(result.Data) : this.ToErrorActionResult(result);
     }
 
     [HttpGet("my")]
     [ProducesResponseType(typeof(IReadOnlyList<TaskDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetMyTasks(CancellationToken cancellationToken)
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetMyTasks(
+        [FromQuery] TaskQueryDto query,
+        CancellationToken cancellationToken)
     {
         if (!User.TryGetUserId(out var userId))
         {
             return Unauthorized();
         }
 
-        var tasks = await _taskService.GetMyTasksAsync(userId, cancellationToken);
+        var tasks = await _taskService.GetMyTasksAsync(userId, query, cancellationToken);
         return Ok(tasks);
     }
 
@@ -55,14 +58,17 @@ public class TasksController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetTasksByProject(int projectId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetTasksByProject(
+        int projectId,
+        [FromQuery] TaskQueryDto query,
+        CancellationToken cancellationToken)
     {
         if (!User.TryGetCurrentUser(out var userId, out var userRole))
         {
             return Unauthorized();
         }
 
-        var result = await _taskService.GetTasksByProjectAsync(projectId, userId, userRole, cancellationToken);
+        var result = await _taskService.GetTasksByProjectAsync(projectId, userId, userRole, query, cancellationToken);
         return result.IsSuccess ? Ok(result.Data) : this.ToErrorActionResult(result);
     }
 
