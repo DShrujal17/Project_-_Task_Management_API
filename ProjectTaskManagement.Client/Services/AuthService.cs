@@ -6,6 +6,7 @@ namespace ProjectTaskManagement.Client.Services;
 public interface IAuthService
 {
     Task<ApiResult<LoginResultModel>> LoginAsync(LoginModel request, CancellationToken cancellationToken = default);
+    Task<ApiResult<MessageResponseModel>> ChangePasswordAsync(ChangePasswordModel request, CancellationToken cancellationToken = default);
     Task LogoutAsync();
 }
 
@@ -44,6 +45,31 @@ public class AuthService : IAuthService
         }
 
         await _authStateProvider.MarkUserAuthenticatedAsync(result.Data);
+        return result;
+    }
+
+    public async Task<ApiResult<MessageResponseModel>> ChangePasswordAsync(
+        ChangePasswordModel request,
+        CancellationToken cancellationToken = default)
+    {
+        var apiRequest = new ChangePasswordApiRequest
+        {
+            CurrentPassword = request.CurrentPassword,
+            NewPassword = request.NewPassword
+        };
+
+        var result = await _apiClient.PostAsync<ChangePasswordApiRequest, MessageResponseModel>(
+            "api/auth/change-password",
+            apiRequest,
+            cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return result;
+        }
+
+        // Clear the prior session (whose JWT claims still reflect first-login status) so the user gets a fresh token on next sign-in.
+        await _authStateProvider.MarkUserLoggedOutAsync();
         return result;
     }
 

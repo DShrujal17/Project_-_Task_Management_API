@@ -50,11 +50,12 @@
 }
 
 .forest-nav-link {
-    padding: 0.45rem 0.9rem;
+    padding: 0.45rem 0.82rem;
     border-radius: 10px;
     color: rgba(245, 240, 230, 0.88);
     font-size: 0.92rem;
     font-weight: 500;
+    white-space: nowrap;
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -68,6 +69,7 @@
     border-radius: 11px;
     font-size: 0.9rem;
     font-weight: 600;
+    white-space: nowrap;
     background: var(--oat-milk);
     color: var(--forest-green);
     border: 1px solid rgba(255, 255, 255, 0.4);
@@ -159,6 +161,7 @@
     border-radius: 11px;
     font-size: 0.85rem;
     font-weight: 600;
+    white-space: nowrap;
     background: var(--tomato-red);
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.25);

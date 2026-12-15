@@ -144,6 +144,25 @@ public class ApiClient
                     return msg.GetString() ?? "Request failed.";
                 }
 
+                if (doc.RootElement.TryGetProperty("errors", out var errors) &&
+                    errors.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var property in errors.EnumerateObject())
+                    {
+                        if (property.Value.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var item in property.Value.EnumerateArray())
+                            {
+                                var validationMsg = item.GetString();
+                                if (!string.IsNullOrWhiteSpace(validationMsg))
+                                {
+                                    return validationMsg;
+                                }
+                            }
+                        }
+                    }
+                }
+
                 if (doc.RootElement.TryGetProperty("title", out var title) &&
                     title.ValueKind == JsonValueKind.String)
                 {

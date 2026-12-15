@@ -47,3 +47,42 @@ public class AuthSessionModel
     public bool MustChangePassword { get; set; }
     public UserProfileModel User { get; set; } = new();
 }
+
+public class ChangePasswordModel : IValidatableObject
+{
+    [Required(ErrorMessage = "Current password is required.")]
+    [StringLength(128, MinimumLength = 1, ErrorMessage = "Current password is required.")]
+    public string CurrentPassword { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "New password is required.")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "New password must be between 8 and 128 characters.")]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,128}$",
+        ErrorMessage = "New password must include uppercase, lowercase, digit, and special character.")]
+    public string NewPassword { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please confirm your new password.")]
+    [Compare(nameof(NewPassword), ErrorMessage = "New password and confirmation password do not match.")]
+    public string ConfirmNewPassword { get; set; } = string.Empty;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!string.IsNullOrEmpty(NewPassword) &&
+            string.Equals(NewPassword, CurrentPassword, StringComparison.Ordinal))
+        {
+            yield return new ValidationResult(
+                "New password must be different from the current password.",
+                [nameof(NewPassword)]);
+        }
+    }
+}
+
+public class ChangePasswordApiRequest
+{
+    public string CurrentPassword { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
+}
+
+public class MessageResponseModel
+{
+    public string Message { get; set; } = string.Empty;
+}

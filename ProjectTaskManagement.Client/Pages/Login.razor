@@ -62,6 +62,7 @@
                         Enter your email address and password to access your workspace.
                     </p>
 
+                    <StatusAlert Message="@successMessage" IsError="false" />
                     <StatusAlert Message="@errorMessage" IsError="true" />
 
                     <div class="login-form">
@@ -150,9 +151,21 @@
     private bool showPassword;
     private bool isSubmitting;
     private string? errorMessage;
+    private string? successMessage;
+
+    [SupplyParameterFromQuery(Name = "passwordChanged")]
+    public bool PasswordChanged { get; set; }
 
     private string PasswordInputType => showPassword ? "text" : "password";
     private string PasswordToggleAriaLabel => showPassword ? "Hide password" : "Show password";
+
+    protected override void OnParametersSet()
+    {
+        if (PasswordChanged && string.IsNullOrEmpty(errorMessage))
+        {
+            successMessage = "Password changed successfully. Please sign in with your new password.";
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -177,6 +190,7 @@
 
     private async Task HandleLoginAsync()
     {
+        successMessage = null;
         errorMessage = null;
         isSubmitting = true;
 

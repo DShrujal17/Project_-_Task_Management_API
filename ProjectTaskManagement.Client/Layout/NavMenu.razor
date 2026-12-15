@@ -30,14 +30,18 @@
 
                 <AuthorizeView>
                     <Authorized>
-                        <div class="user-session-pill ms-2">
-                            <span class="session-role-badge">@GetRoleLabel(context.User)</span>
-                            <span class="session-user-name">@GetDisplayName(context.User)</span>
-                        </div>
                         @if (RequiresPasswordChange(context.User))
                         {
                             <a class="btn-nav-warning ms-2" href="change-password">Change Password</a>
                         }
+                        else
+                        {
+                            <a class="forest-nav-link" href="change-password">Change Password</a>
+                        }
+                        <div class="user-session-pill ms-2">
+                            <span class="session-role-badge">@GetRoleLabel(context.User)</span>
+                            <span class="session-user-name">@GetDisplayName(context.User)</span>
+                        </div>
                         <button type="button" class="btn-nav-login ms-2" @onclick="HandleLogoutAsync">
                             Logout
                         </button>
@@ -66,6 +70,12 @@
                         @if (RequiresPasswordChange(context.User))
                         {
                             <a class="btn-nav-warning text-center mt-2" href="change-password" @onclick="CloseNavMenu">
+                                Change Password
+                            </a>
+                        }
+                        else
+                        {
+                            <a class="mobile-nav-link" href="change-password" @onclick="CloseNavMenu">
                                 Change Password
                             </a>
                         }
