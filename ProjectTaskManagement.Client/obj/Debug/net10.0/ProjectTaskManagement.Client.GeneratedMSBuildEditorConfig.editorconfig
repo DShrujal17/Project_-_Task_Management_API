@@ -141,10 +141,6 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRW1wbG95ZWVcRW1wbG95ZWVQcm9maWxlLnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Pages/Employee/EmployeeProjects.razor]
-build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRW1wbG95ZWVcRW1wbG95ZWVQcm9qZWN0cy5yYXpvcg==
-build_metadata.AdditionalFiles.CssScope = 
-
 [C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Pages/Employee/EmployeeTasks.razor]
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRW1wbG95ZWVcRW1wbG95ZWVUYXNrcy5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
@@ -200,6 +196,10 @@ build_metadata.AdditionalFiles.CssScope = b-usrd5rjz11
 [C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Pages/ChangePassword.razor]
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2hhbmdlUGFzc3dvcmQucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = b-v61ph2bsqn
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Pages/Employee/EmployeeProjects.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcRW1wbG95ZWVcRW1wbG95ZWVQcm9qZWN0cy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-1m6cvav9qf
 
 [C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Pages/Login.razor]
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcTG9naW4ucmF6b3I=

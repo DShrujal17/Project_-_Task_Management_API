@@ -1,12 +1,15 @@
 @page "/employee/projects"
 @layout EmployeeLayout
 @attribute [Authorize(Roles = "Employee")]
+@using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
 @inject IProjectService ProjectService
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
 <PageTitle>My Projects - Employee - TaskFlow</PageTitle>
 
 <div class="d-flex flex-column gap-4">
+    <!-- Header Banner -->
     <section class="admin-glass-card p-3 p-md-4">
         <div class="admin-section-header">
             <div>
@@ -16,109 +19,216 @@
                 </div>
                 <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">My Projects</h1>
                 <p class="small mb-0" style="color: var(--text-muted);">
-                    Projects you belong to, along with progress tracking and fellow team members.
+                    Projects you are a member of, including completion progress, status, manager details, and team members.
                 </p>
             </div>
-            <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadProjectsAsync" disabled="@isLoading">
-                Refresh
-            </button>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (!isLoading)
+                {
+                    <span class="status-pill badge-forest-soft">@projects.Count Project@(projects.Count == 1 ? "" : "s")</span>
+                    <span class="status-pill badge-oat">Avg Progress: @AverageProgressText</span>
+                }
+                <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadProjectsAsync" disabled="@isLoading">
+                    @(isLoading ? "Refreshing..." : "Refresh")
+                </button>
+            </div>
         </div>
     </section>
 
     <StatusAlert Message="@errorMessage" IsError="true" />
 
+    <!-- Search, Filter & Sort Controls -->
     <section class="admin-glass-card p-3 p-md-4">
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <input type="search"
-                   class="admin-filter-input flex-grow-1"
-                   style="min-width: 220px;"
-                   placeholder="Search projects by name, description, or manager..."
-                   @bind="searchTerm"
-                   @bind:event="oninput" />
+        <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-5">
+                <input type="search"
+                       class="admin-filter-input w-100"
+                       placeholder="Search by project name, description, or manager..."
+                       aria-label="Search my projects"
+                       @bind="searchTerm"
+                       @bind:event="oninput" />
+            </div>
 
-            <select class="admin-filter-select" @bind="statusFilter">
-                <option value="">All Statuses</option>
-                @foreach (var status in DistinctStatuses)
+            <div class="col-6 col-md-3">
+                <select class="admin-filter-select w-100" aria-label="Filter by project status" @bind="statusFilter">
+                    <option value="">All Statuses</option>
+                    @foreach (var status in DistinctStatuses)
+                    {
+                        <option value="@status">@status</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <select class="admin-filter-select w-100" aria-label="Sort projects" @bind="sortOption">
+                    <option value="newest">Start Date: Newest</option>
+                    <option value="progressDesc">Progress: High to Low</option>
+                    <option value="progressAsc">Progress: Low to High</option>
+                    <option value="nameAsc">Name: A to Z</option>
+                </select>
+            </div>
+
+            <div class="col-12 col-md-2 d-flex align-items-center justify-content-md-end gap-2">
+                @if (HasActiveFilters)
                 {
-                    <option value="@status">@status</option>
+                    <button type="button" class="btn-action-sm" @onclick="ResetFilters">Reset</button>
                 }
-            </select>
+                <span class="small" style="color: var(--text-muted);">
+                    @FilteredProjects.Count of @projects.Count
+                </span>
+            </div>
         </div>
-
-        @if (isLoading)
-        {
-            <LoadingSpinner Message="Loading your projects..." />
-        }
-        else if (FilteredProjects.Count == 0)
-        {
-            <div class="admin-empty-state">
-                @(projects.Count == 0 ? "You are not a member of any project yet." : "No projects match the current filters.")
-            </div>
-        }
-        else
-        {
-            <div class="admin-table-wrap">
-                <table class="admin-table">
-                    <thead>
-                        <tr>
-                            <th>Project</th>
-                            <th>Manager</th>
-                            <th>Timeline</th>
-                            <th>Team</th>
-                            <th>Progress</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var project in FilteredProjects)
-                        {
-                            var progress = progressByProjectId.GetValueOrDefault(project.Id);
-                            var pct = progress?.ProgressPercentage ?? 0;
-
-                            <tr>
-                                <td>
-                                    <div class="fw-semibold">@project.Name</div>
-                                    @if (!string.IsNullOrWhiteSpace(project.Description))
-                                    {
-                                        <div class="small text-truncate" style="color: var(--text-muted); max-width: 260px;">
-                                            @project.Description
-                                        </div>
-                                    }
-                                </td>
-                                <td class="small">@project.CreatedByName</td>
-                                <td class="small" style="color: var(--text-muted); white-space: nowrap;">
-                                    @project.StartDate.ToString("MMM dd, yyyy")
-                                    @(project.EndDate.HasValue ? $" - {project.EndDate.Value:MMM dd, yyyy}" : "")
-                                </td>
-                                <td>
-                                    <button type="button" class="btn-action-sm" @onclick="() => OpenMembersModal(project)">
-                                        @project.MemberCount Members
-                                    </button>
-                                </td>
-                                <td style="min-width: 150px;">
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <div class="progress-track">
-                                            <div class="progress-fill" style="width: @($"{Math.Clamp(pct, 0, 100):0}%")"></div>
-                                        </div>
-                                        <span class="small fw-semibold" style="color: var(--forest-green);">@($"{pct:0}%")</span>
-                                    </div>
-                                    @if (progress is not null)
-                                    {
-                                        <div class="small" style="color: var(--text-muted); font-size: 0.74rem;">
-                                            @progress.CompletedTasks / @progress.TotalTasks tasks done
-                                        </div>
-                                    }
-                                </td>
-                                <td>
-                                    <span class="status-pill @AdminFormatters.GetProjectStatusBadgeClass(project.Status)">@project.Status</span>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
     </section>
+
+    @if (isLoading)
+    {
+        <div class="admin-glass-card p-4">
+            <LoadingSpinner Message="Loading your authorized projects, progress, and team members..." />
+        </div>
+    }
+    else if (projects.Count == 0)
+    {
+        <div class="admin-glass-card p-4">
+            <div class="admin-empty-state">
+                <div class="fw-semibold mb-1" style="color: var(--forest-green);">No Projects Found</div>
+                <div>You are not assigned as a member of any project yet.</div>
+            </div>
+        </div>
+    }
+    else if (FilteredProjects.Count == 0)
+    {
+        <div class="admin-glass-card p-4">
+            <div class="admin-empty-state">
+                <div class="fw-semibold mb-1" style="color: var(--forest-green);">No Matching Projects</div>
+                <div class="mb-3">Try adjusting your search keywords or status filter.</div>
+                <button type="button" class="btn-oat-outline py-2 px-3" @onclick="ResetFilters">Reset Filters</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Clean Liquid Glass Project Card Grid -->
+        <section class="row g-4 row-cols-1 row-cols-md-2 row-cols-xxl-3" aria-label="My projects cards">
+            @foreach (var project in FilteredProjects)
+            {
+                var progress = progressByProjectId.GetValueOrDefault(project.Id);
+                var pct = progress?.ProgressPercentage ?? 0;
+                var clampedPct = Math.Clamp(pct, 0, 100);
+                var projectMembers = membersByProjectId.GetValueOrDefault(project.Id) ?? [];
+                var managerMember = FindManagerMember(project, projectMembers);
+                var myMembership = projectMembers.FirstOrDefault(m => m.UserId == currentEmployeeId);
+
+                <div class="col">
+                    <article class="admin-glass-card project-card h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <!-- Card Top Badges -->
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                                <span class="status-pill @AdminFormatters.GetProjectStatusBadgeClass(project.Status)">
+                                    @project.Status
+                                </span>
+                                <span class="progress-percent-badge">
+                                    @($"{pct:0}%") complete
+                                </span>
+                            </div>
+
+                            <!-- Project Name & Description -->
+                            <h2 class="h5 fw-bold mb-2" style="color: var(--forest-green);">@project.Name</h2>
+                            <p class="project-description mb-3">
+                                @(string.IsNullOrWhiteSpace(project.Description)
+                                    ? "No project description provided."
+                                    : project.Description)
+                            </p>
+
+                            <!-- Progress Bar & Task Breakdown -->
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center small mb-1">
+                                    <span class="fw-semibold" style="color: var(--forest-green);">Overall Progress</span>
+                                    <span style="color: var(--text-muted);">
+                                        @(progress is not null
+                                            ? $"{progress.CompletedTasks} / {progress.TotalTasks} tasks completed"
+                                            : "0 tasks")
+                                    </span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill" style="width: @($"{clampedPct:0}%")"></div>
+                                </div>
+                                @if (progress is not null && progress.TotalTasks > 0)
+                                {
+                                    <div class="d-flex flex-wrap gap-2 mt-2 small" style="color: var(--text-muted); font-size: 0.76rem;">
+                                        <span>@progress.ToDoTasks To Do</span>
+                                        <span>•</span>
+                                        <span>@progress.InProgressTasks In Progress</span>
+                                        <span>•</span>
+                                        <span>@progress.InReviewTasks In Review</span>
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Manager Information & Timeline -->
+                            <div class="project-meta-box mb-3">
+                                <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                                    <div>
+                                        <div class="meta-label">Manager</div>
+                                        <div class="fw-semibold small" style="color: var(--forest-green);">
+                                            @(string.IsNullOrWhiteSpace(project.CreatedByName)
+                                                ? (managerMember?.FullName ?? "Assigned Manager")
+                                                : project.CreatedByName)
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(managerMember?.Email))
+                                        {
+                                            <div class="small" style="color: var(--text-muted); font-size: 0.76rem;">
+                                                @managerMember.Email
+                                            </div>
+                                        }
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="meta-label">Timeline</div>
+                                        <div class="small" style="color: var(--text-body);">
+                                            @project.StartDate.ToString("MMM dd, yyyy")
+                                            @(project.EndDate.HasValue ? $" – {project.EndDate.Value:MMM dd, yyyy}" : "")
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @if (myMembership is not null)
+                                {
+                                    <div class="small pt-2" style="border-top: 1px solid rgba(35, 75, 56, 0.1); color: var(--text-muted); font-size: 0.77rem;">
+                                        Joined project on @myMembership.JoinedAt.ToLocalTime().ToString("MMM dd, yyyy")
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Project Members Preview -->
+                            @if (projectMembers.Count > 0)
+                            {
+                                <div class="d-flex flex-wrap align-items-center gap-1 mb-3">
+                                    @foreach (var member in projectMembers.Take(3))
+                                    {
+                                        <span class="member-pill-chip">@member.FullName</span>
+                                    }
+                                    @if (projectMembers.Count > 3)
+                                    {
+                                        <span class="member-pill-chip member-pill-more">+@(projectMembers.Count - 3) more</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Card Actions -->
+                        <div class="project-card-footer pt-3 d-flex align-items-center justify-content-between gap-2">
+                            <button type="button" class="btn-action-sm" @onclick="() => OpenMembersModal(project)">
+                                View Team (@Math.Max(project.MemberCount, projectMembers.Count))
+                            </button>
+                            <a class="btn-forest py-1 px-3" style="font-size: 0.84rem;" href="@($"employee/tasks?projectId={project.Id}")">
+                                View My Tasks →
+                            </a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </section>
+    }
 </div>
 
 <ProjectMembersModal IsOpen="@membersModalOpen"
@@ -130,13 +240,36 @@
 @code {
     private readonly List<ProjectModel> projects = [];
     private readonly Dictionary<int, ProjectProgressModel> progressByProjectId = [];
+    private readonly Dictionary<int, IReadOnlyList<ProjectMemberModel>> membersByProjectId = [];
+
+    private int currentEmployeeId;
     private bool isLoading = true;
     private string? errorMessage;
     private string searchTerm = string.Empty;
     private string statusFilter = string.Empty;
+    private string sortOption = "newest";
 
     private bool membersModalOpen;
     private ProjectModel? selectedMembersProject;
+
+    private bool HasActiveFilters =>
+        !string.IsNullOrWhiteSpace(searchTerm) ||
+        !string.IsNullOrWhiteSpace(statusFilter) ||
+        sortOption != "newest";
+
+    private string AverageProgressText
+    {
+        get
+        {
+            if (projects.Count == 0)
+            {
+                return "0%";
+            }
+
+            var avg = projects.Average(p => progressByProjectId.GetValueOrDefault(p.Id)?.ProgressPercentage ?? 0);
+            return $"{avg:0}%";
+        }
+    }
 
     private IReadOnlyList<string> DistinctStatuses =>
         projects
@@ -146,18 +279,44 @@
             .OrderBy(s => s)
             .ToList();
 
-    private IReadOnlyList<ProjectModel> FilteredProjects =>
-        projects.Where(p =>
-            (string.IsNullOrWhiteSpace(searchTerm) ||
-             p.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
-             p.CreatedByName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
-             (!string.IsNullOrWhiteSpace(p.Description) && p.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))) &&
-            (string.IsNullOrWhiteSpace(statusFilter) ||
-             p.Status.Equals(statusFilter, StringComparison.OrdinalIgnoreCase))
-        ).ToList();
+    private IReadOnlyList<ProjectModel> FilteredProjects
+    {
+        get
+        {
+            var filtered = projects.Where(p =>
+                (string.IsNullOrWhiteSpace(searchTerm) ||
+                 p.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                 p.CreatedByName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                 (!string.IsNullOrWhiteSpace(p.Description) && p.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))) &&
+                (string.IsNullOrWhiteSpace(statusFilter) ||
+                 p.Status.Equals(statusFilter, StringComparison.OrdinalIgnoreCase)));
+
+            return sortOption switch
+            {
+                "progressDesc" => filtered
+                    .OrderByDescending(p => progressByProjectId.GetValueOrDefault(p.Id)?.ProgressPercentage ?? 0)
+                    .ThenBy(p => p.Name)
+                    .ToList(),
+                "progressAsc" => filtered
+                    .OrderBy(p => progressByProjectId.GetValueOrDefault(p.Id)?.ProgressPercentage ?? 0)
+                    .ThenBy(p => p.Name)
+                    .ToList(),
+                "nameAsc" => filtered
+                    .OrderBy(p => p.Name)
+                    .ToList(),
+                _ => filtered
+                    .OrderByDescending(p => p.StartDate)
+                    .ThenBy(p => p.Name)
+                    .ToList()
+            };
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out currentEmployeeId);
+
         await LoadProjectsAsync();
     }
 
@@ -198,6 +357,27 @@
                 errors.Add(progressTask.Result.ErrorMessage);
             }
 
+            membersByProjectId.Clear();
+            if (projects.Count > 0)
+            {
+                var memberRequests = projects
+                    .Select(async p => (ProjectId: p.Id, Result: await ProjectService.GetProjectMembersAsync(p.Id)))
+                    .ToList();
+
+                var memberResults = await Task.WhenAll(memberRequests);
+                foreach (var (projectId, result) in memberResults)
+                {
+                    if (result.IsSuccess && result.Data is not null)
+                    {
+                        membersByProjectId[projectId] = result.Data;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(result.ErrorMessage))
+                    {
+                        errors.Add(result.ErrorMessage);
+                    }
+                }
+            }
+
             if (errors.Count > 0)
             {
                 errorMessage = errors.First();
@@ -207,6 +387,21 @@
         {
             isLoading = false;
         }
+    }
+
+    private static ProjectMemberModel? FindManagerMember(
+        ProjectModel project,
+        IReadOnlyList<ProjectMemberModel> members)
+    {
+        return members.FirstOrDefault(m => m.UserId == project.CreatedById)
+            ?? members.FirstOrDefault(m => m.Role == UserRole.Manager);
+    }
+
+    private void ResetFilters()
+    {
+        searchTerm = string.Empty;
+        statusFilter = string.Empty;
+        sortOption = "newest";
     }
 
     private void OpenMembersModal(ProjectModel project)

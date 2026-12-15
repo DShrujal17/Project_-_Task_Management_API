@@ -216,8 +216,16 @@
     private bool commentsModalOpen;
     private TaskModel? selectedCommentsTask;
 
+    [SupplyParameterFromQuery(Name = "projectId")]
+    public int? InitialProjectId { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
+        if (InitialProjectId is > 0)
+        {
+            selectedProjectId = InitialProjectId.Value.ToString();
+        }
+
         var projectsResult = await ProjectService.GetProjectsAsync();
         if (projectsResult.IsSuccess && projectsResult.Data is not null)
         {
