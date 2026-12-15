@@ -5,7 +5,7 @@ var e=!1;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
   "mainAssemblyName": "ProjectTaskManagement.Client",
   "applicationEnvironment": "Development",
   "resources": {
-    "hash": "sha256-AagFyp/vJAiAOBHU86gcdz2X6bEWotb2Mgj5/cQDLoY=",
+    "hash": "sha256-rcwkUgdnSXdXUIdpzscIRalen2NVNSOxLWvRTt9Oc5k=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.bbiwzaak48.js"
@@ -1242,16 +1242,16 @@ var e=!1;const t=async()=>WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,
       },
       {
         "virtualPath": "ProjectTaskManagement.Client.wasm",
-        "name": "ProjectTaskManagement.Client.rtvtjt61jx.wasm",
-        "hash": "sha256-X21wTNy7HfYG0EpHnrS6tBzHqnVCBwQ3O41Os+knfOw=",
+        "name": "ProjectTaskManagement.Client.u54xyep3yg.wasm",
+        "hash": "sha256-Uj1ZrZ8KOvxJq6PIZZrqBc9wnyw1bl10xqZwx9K6F0Q=",
         "cache": "force-cache"
       }
     ],
     "pdb": [
       {
         "virtualPath": "ProjectTaskManagement.Client.pdb",
-        "name": "ProjectTaskManagement.Client.e90566u2pq.pdb",
-        "hash": "sha256-bnExuZITPdP7OTU5AwhvjsonhVLV+/Gb43urPTJ1ymA=",
+        "name": "ProjectTaskManagement.Client.7t53lnzd9z.pdb",
+        "hash": "sha256-K6HuTSqhGnUkIa6GI4o36pU1zAiPOXMW3thjCzXm6Ao=",
         "cache": "force-cache"
       }
     ],
