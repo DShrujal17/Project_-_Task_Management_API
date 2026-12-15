@@ -62,10 +62,30 @@ public static class WorkspaceFormatters
     {
         TaskItemStatus.ToDo => [TaskItemStatus.ToDo, TaskItemStatus.InProgress],
         TaskItemStatus.InProgress => [TaskItemStatus.ToDo, TaskItemStatus.InProgress, TaskItemStatus.InReview],
-        TaskItemStatus.InReview => [TaskItemStatus.InProgress, TaskItemStatus.InReview, TaskItemStatus.Completed],
+        TaskItemStatus.InReview => [TaskItemStatus.InProgress, TaskItemStatus.InReview],
         TaskItemStatus.Completed => [TaskItemStatus.Completed],
         _ => [current]
     };
+
+    public static IReadOnlyList<TaskItemStatus> GetAllowedStatusesForUser(
+        bool isManager,
+        bool isAdmin,
+        TaskItemStatus current)
+    {
+        if (isManager)
+        {
+            return Enum.GetValues<TaskItemStatus>();
+        }
+
+        if (isAdmin)
+        {
+            return current == TaskItemStatus.Completed
+                ? [TaskItemStatus.Completed]
+                : [TaskItemStatus.ToDo, TaskItemStatus.InProgress, TaskItemStatus.InReview];
+        }
+
+        return GetAllowedEmployeeStatuses(current);
+    }
 
     public static string GetDashboardRoute(ClaimsPrincipal user)
     {

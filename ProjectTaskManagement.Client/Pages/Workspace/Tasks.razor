@@ -152,10 +152,9 @@
                         @foreach (var task in tasks)
                         {
                             var canManage = CanManageTask(task);
+                            var canMarkComplete = isManager && canManage;
                             var canUpdateStatus = canManage || task.AssignedToId == currentUserId;
-                            var statusOptions = canManage
-                                ? Enum.GetValues<TaskItemStatus>()
-                                : WorkspaceFormatters.GetAllowedEmployeeStatuses(task.Status);
+                            var statusOptions = WorkspaceFormatters.GetAllowedStatusesForUser(canMarkComplete, isAdmin, task.Status);
 
                             <tr>
                                 <td>
@@ -192,7 +191,7 @@
                                     <span class="status-pill @WorkspaceFormatters.GetPriorityBadgeClass(task.Priority)">@task.Priority</span>
                                 </td>
                                 <td>
-                                    @if (canUpdateStatus && !(isEmployee && task.Status == TaskItemStatus.Completed))
+                                    @if (canUpdateStatus && !(task.Status == TaskItemStatus.Completed && !canMarkComplete))
                                     {
                                         <select class="admin-filter-select py-1 px-2"
                                                 style="font-size: 0.8rem;"

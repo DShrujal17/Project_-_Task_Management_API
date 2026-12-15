@@ -74,18 +74,38 @@
             }
             else
             {
-                <EditForm Model="@createModel" OnValidSubmit="HandleCreateAsync">
+                <EditForm @key="formRenderKey" Model="@createModel" OnValidSubmit="HandleCreateAsync" autocomplete="off">
                     <DataAnnotationsValidator />
 
                     <div class="mb-3">
                         <label for="create-user-name" class="form-label fw-semibold small" style="color: var(--forest-green);">Full Name</label>
-                        <InputText id="create-user-name" @bind-Value="createModel.FullName" class="form-control admin-filter-input w-100" placeholder="Jane Doe" disabled="@isSaving" />
+                        <InputText id="create-user-name"
+                                   name="@($"create_full_name_{formRenderKey}")"
+                                   @bind-Value="createModel.FullName"
+                                   class="form-control admin-filter-input w-100"
+                                   placeholder="Jane Doe"
+                                   autocomplete="off"
+                                   data-lpignore="true"
+                                   data-1p-ignore="true"
+                                   disabled="@isSaving" />
                         <ValidationMessage For="@(() => createModel.FullName)" class="text-danger small mt-1 d-block" />
                     </div>
 
                     <div class="mb-3">
                         <label for="create-user-email" class="form-label fw-semibold small" style="color: var(--forest-green);">Email Address</label>
-                        <InputText id="create-user-email" @bind-Value="createModel.Email" class="form-control admin-filter-input w-100" type="email" placeholder="jane@company.com" disabled="@isSaving" />
+                        <InputText id="create-user-email"
+                                   name="@($"create_user_email_{formRenderKey}")"
+                                   @bind-Value="createModel.Email"
+                                   class="form-control admin-filter-input w-100"
+                                   type="email"
+                                   placeholder="jane@company.com"
+                                   autocomplete="off"
+                                   data-lpignore="true"
+                                   data-1p-ignore="true"
+                                   readonly="@(!createFieldsUnlocked)"
+                                   @onfocus="UnlockCreateFields"
+                                   @onpointerdown="UnlockCreateFields"
+                                   disabled="@isSaving" />
                         <ValidationMessage For="@(() => createModel.Email)" class="text-danger small mt-1 d-block" />
                     </div>
 
@@ -108,10 +128,17 @@
                             </button>
                         </div>
                         <InputText id="create-user-temp-pw"
+                                   name="@($"create_user_temp_pw_{formRenderKey}")"
                                    @bind-Value="createModel.TemporaryPassword"
                                    class="form-control admin-filter-input w-100"
                                    type="@(showTempPassword ? "text" : "password")"
                                    placeholder="Leave blank to auto-generate a secure password"
+                                   autocomplete="new-password"
+                                   data-lpignore="true"
+                                   data-1p-ignore="true"
+                                   readonly="@(!createFieldsUnlocked)"
+                                   @onfocus="UnlockCreateFields"
+                                   @onpointerdown="UnlockCreateFields"
                                    disabled="@isSaving" />
                         <ValidationMessage For="@(() => createModel.TemporaryPassword)" class="text-danger small mt-1 d-block" />
                     </div>
@@ -133,6 +160,8 @@
     private UpdateUserModel updateModel = new();
     private bool isSaving;
     private bool showTempPassword;
+    private bool createFieldsUnlocked;
+    private int formRenderKey;
     private string? errorMessage;
     private bool wasOpen;
     private int? lastEditingUserId;
@@ -189,12 +218,19 @@
         }
         else
         {
+            createFieldsUnlocked = false;
+            formRenderKey++;
             createModel = new CreateUserModel
             {
-                Role = UserRole.Employee
+                Role = UserRole.Employee,
+                FullName = string.Empty,
+                Email = string.Empty,
+                TemporaryPassword = null
             };
         }
     }
+
+    private void UnlockCreateFields() => createFieldsUnlocked = true;
 
     private async Task HandleCreateAsync()
     {

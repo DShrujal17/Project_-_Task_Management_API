@@ -359,9 +359,31 @@
                                         <a href="@($"projects/{task.ProjectId}")" style="color: var(--text-body);">@task.ProjectName</a>
                                     </td>
                                     <td class="small">
-                                        @if (string.IsNullOrWhiteSpace(task.AssignedToName))
+                                        @{
+                                            var assignableMembers = GetAssignableMembersForProject(task.ProjectId);
+                                        }
+                                        @if (ownedTaskProject && assignableMembers.Count > 0)
+                                        {
+                                            <select class="admin-filter-select py-1 px-2"
+                                                    style="font-size: 0.8rem; min-width: 155px;"
+                                                    aria-label="@($"Assign task {task.Title}")"
+                                                    value="@(task.AssignedToId?.ToString() ?? "")"
+                                                    disabled="@isBusyAction"
+                                                    @onchange="(e) => HandleQuickAssigneeChangeAsync(task, e)">
+                                                <option value="">Unassigned</option>
+                                                @foreach (var member in assignableMembers)
+                                                {
+                                                    <option value="@member.UserId">@member.FullName (@member.Role)</option>
+                                                }
+                                            </select>
+                                        }
+                                        else if (string.IsNullOrWhiteSpace(task.AssignedToName))
                                         {
                                             <span class="status-pill badge-oat">Unassigned</span>
+                                            @if (ownedTaskProject)
+                                            {
+                                                <a href="@($"team/{task.ProjectId}")" class="btn-action-sm ms-1">Add Team</a>
+                                            }
                                         }
                                         else
                                         {
@@ -372,9 +394,26 @@
                                         <span class="status-pill @WorkspaceFormatters.GetPriorityBadgeClass(task.Priority)">@task.Priority</span>
                                     </td>
                                     <td>
-                                        <span class="status-pill @WorkspaceFormatters.GetTaskStatusBadgeClass(task.Status)">
-                                            @WorkspaceFormatters.GetTaskStatusLabel(task.Status)
-                                        </span>
+                                        @if (ownedTaskProject)
+                                        {
+                                            <select class="admin-filter-select py-1 px-2"
+                                                    style="font-size: 0.8rem;"
+                                                    aria-label="@($"Status for {task.Title}")"
+                                                    value="@task.Status"
+                                                    disabled="@isBusyAction"
+                                                    @onchange="(e) => HandleQuickStatusChangeAsync(task, e)">
+                                                @foreach (var statusOption in Enum.GetValues<TaskItemStatus>())
+                                                {
+                                                    <option value="@statusOption">@WorkspaceFormatters.GetTaskStatusLabel(statusOption)</option>
+                                                }
+                                            </select>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-pill @WorkspaceFormatters.GetTaskStatusBadgeClass(task.Status)">
+                                                @WorkspaceFormatters.GetTaskStatusLabel(task.Status)
+                                            </span>
+                                        }
                                     </td>
                                     <td class="small" style="white-space: nowrap;">
                                         @if (task.DueDate.HasValue)
@@ -445,6 +484,7 @@
 <TaskEditorModal IsOpen="@taskModalOpen"
                  EditingTask="@editingTask"
                  AvailableProjects="@OwnedProjects"
+                 RequireAssigneeOnCreate="true"
                  OnClose="() => taskModalOpen = false"
                  OnTaskSaved="HandleTaskSavedAsync" />
 
@@ -458,6 +498,7 @@
     private readonly List<ProjectModel> projects = [];
     private readonly List<TaskModel> tasks = [];
     private readonly Dictionary<int, ProjectProgressModel> progressByProjectId = [];
+    private readonly Dictionary<int, IReadOnlyList<ProjectMemberModel>> membersByProjectId = [];
     private readonly List<UserProfileModel> distinctMembers = [];
     private readonly List<MemberOverviewRow> memberSummaries = [];
     private DashboardSummaryModel summary = new();
@@ -595,6 +636,7 @@
 
     private async Task LoadProjectMembersSummaryAsync(List<string> errors)
     {
+        membersByProjectId.Clear();
         distinctMembers.Clear();
         memberSummaries.Clear();
         totalAssignments = 0;
@@ -622,6 +664,10 @@
             }
 
             totalAssignments += result.Data.Count;
+            membersByProjectId[project.Id] = result.Data
+                .OrderBy(m => m.Role != UserRole.Employee)
+                .ThenBy(m => m.FullName)
+                .ToList();
 
             foreach (var member in result.Data)
             {
@@ -720,6 +766,92 @@
     {
         selectedCommentsTask = task;
         commentsModalOpen = true;
+    }
+
+    private IReadOnlyList<ProjectMemberModel> GetAssignableMembersForProject(int projectId) =>
+        membersByProjectId.TryGetValue(projectId, out var members) ? members : [];
+
+    private async Task HandleQuickAssigneeChangeAsync(TaskModel task, ChangeEventArgs args)
+    {
+        int? newAssigneeId = int.TryParse(args.Value?.ToString(), out var parsedId) && parsedId > 0
+            ? parsedId
+            : null;
+
+        if (newAssigneeId == task.AssignedToId)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        successMessage = null;
+        isBusyAction = true;
+
+        try
+        {
+            var result = await TaskService.UpdateTaskAsync(task.Id, new UpdateTaskModel
+            {
+                Title = task.Title,
+                Description = task.Description,
+                AssignedToId = newAssigneeId,
+                Priority = task.Priority,
+                Status = task.Status,
+                DueDate = task.DueDate
+            });
+
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to update task assignment.";
+                return;
+            }
+
+            task.AssignedToId = result.Data.AssignedToId;
+            task.AssignedToName = result.Data.AssignedToName;
+            task.UpdatedAt = result.Data.UpdatedAt;
+
+            successMessage = string.IsNullOrWhiteSpace(result.Data.AssignedToName)
+                ? $"Removed assignment from \"{task.Title}\"."
+                : $"Assigned \"{task.Title}\" to {result.Data.AssignedToName}.";
+        }
+        finally
+        {
+            isBusyAction = false;
+        }
+    }
+
+    private async Task HandleQuickStatusChangeAsync(TaskModel task, ChangeEventArgs args)
+    {
+        if (!Enum.TryParse<TaskItemStatus>(args.Value?.ToString(), out var newStatus) || newStatus == task.Status)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        successMessage = null;
+        isBusyAction = true;
+
+        try
+        {
+            var result = await TaskService.UpdateTaskStatusAsync(task.Id, newStatus);
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to update task status.";
+                return;
+            }
+
+            task.Status = result.Data.Status;
+            task.UpdatedAt = result.Data.UpdatedAt;
+            successMessage = $"Updated \"{task.Title}\" status to {WorkspaceFormatters.GetTaskStatusLabel(result.Data.Status)}.";
+
+            var summaryResult = await DashboardService.GetSummaryAsync();
+            if (summaryResult.IsSuccess && summaryResult.Data is not null)
+            {
+                summary = summaryResult.Data;
+            }
+        }
+        finally
+        {
+            isBusyAction = false;
+        }
     }
 
     private async Task HandleTaskSavedAsync(TaskModel task)

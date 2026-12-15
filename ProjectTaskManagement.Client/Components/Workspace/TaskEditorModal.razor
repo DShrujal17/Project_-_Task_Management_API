@@ -1,5 +1,6 @@
 @inject ITaskService TaskService
 @inject IProjectService ProjectService
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
 @if (IsOpen)
 {
@@ -49,7 +50,7 @@
                             <label for="edit-task-assignee" class="form-label fw-semibold small" style="color: var(--forest-green);">Assign To</label>
                             <InputSelect id="edit-task-assignee" @bind-Value="updateModel.AssignedToId" class="form-select admin-filter-select w-100" disabled="@(isSaving || isLoadingMembers)">
                                 <option value="">Unassigned</option>
-                                @foreach (var member in projectMembers)
+                                @foreach (var member in OrderedProjectMembers)
                                 {
                                     <option value="@member.UserId">@member.FullName (@member.Role)</option>
                                 }
@@ -75,11 +76,11 @@
 
                         <div class="col-sm-6">
                             <label for="edit-task-status" class="form-label fw-semibold small" style="color: var(--forest-green);">Status</label>
-                            <InputSelect id="edit-task-status" @bind-Value="updateModel.Status" class="form-select admin-filter-select w-100" disabled="@isSaving">
-                                <option value="@TaskItemStatus.ToDo">To Do</option>
-                                <option value="@TaskItemStatus.InProgress">In Progress</option>
-                                <option value="@TaskItemStatus.InReview">In Review</option>
-                                <option value="@TaskItemStatus.Completed">Completed</option>
+                            <InputSelect id="edit-task-status" @bind-Value="updateModel.Status" class="form-select admin-filter-select w-100" disabled="@(isSaving || (!isManager && updateModel.Status == TaskItemStatus.Completed))">
+                                @foreach (var statusOption in EditableStatusOptions)
+                                {
+                                    <option value="@statusOption">@WorkspaceFormatters.GetTaskStatusLabel(statusOption)</option>
+                                }
                             </InputSelect>
                         </div>
                     </div>
@@ -128,12 +129,20 @@
 
                     <div class="row g-3 mb-4">
                         <div class="col-sm-4">
-                            <label for="create-task-assignee" class="form-label fw-semibold small" style="color: var(--forest-green);">Assign To</label>
+                            <label for="create-task-assignee" class="form-label fw-semibold small" style="color: var(--forest-green);">
+                                @(RequireAssigneeOnCreate ? "Assign To (Employee)" : "Assign To")
+                            </label>
                             <InputSelect id="create-task-assignee" @bind-Value="createModel.AssignedToId" class="form-select admin-filter-select w-100" disabled="@(isSaving || isLoadingMembers || createModel.ProjectId <= 0)">
-                                <option value="">@(isLoadingMembers ? "Loading..." : "Unassigned")</option>
-                                @foreach (var member in projectMembers)
+                                <option value="">
+                                    @(isLoadingMembers
+                                        ? "Loading..."
+                                        : RequireAssigneeOnCreate
+                                            ? "Select an employee..."
+                                            : "Unassigned")
+                                </option>
+                                @foreach (var member in CreateAssignableMembers)
                                 {
-                                    <option value="@member.UserId">@member.FullName</option>
+                                    <option value="@member.UserId">@member.FullName (@member.Role)</option>
                                 }
                             </InputSelect>
                         </div>
@@ -154,16 +163,18 @@
                         </div>
                     </div>
 
-                    @if (createModel.ProjectId > 0 && !isLoadingMembers && projectMembers.Count == 0)
+                    @if (createModel.ProjectId > 0 && !isLoadingMembers && CreateAssignableMembers.Count == 0)
                     {
-                        <p class="small mb-3" style="color: var(--text-muted);">
-                            This project has no team members yet. You can create the task unassigned now or add members to the project first.
+                        <p class="small mb-3" style="color: @(RequireAssigneeOnCreate ? "var(--tomato-red, #d9534f)" : "var(--text-muted)");">
+                            @(RequireAssigneeOnCreate
+                                ? "This project has no team members to assign yet. Add an employee to the project first."
+                                : "This project has no team members yet. You can create the task unassigned now or add members to the project first.")
                         </p>
                     }
 
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn-oat-outline py-2 px-3" @onclick="CloseAsync" disabled="@isSaving">Cancel</button>
-                        <button type="submit" class="btn-forest py-2 px-4" disabled="@isSaving">
+                        <button type="submit" class="btn-forest py-2 px-4" disabled="@(isSaving || (RequireAssigneeOnCreate && createModel.ProjectId > 0 && !isLoadingMembers && CreateAssignableMembers.Count == 0))">
                             @(isSaving ? "Creating..." : "Create Task")
                         </button>
                     </div>
@@ -179,6 +190,7 @@
     private UpdateTaskModel updateModel = new();
     private bool isSaving;
     private bool isLoadingMembers;
+    private bool isManager;
     private string? errorMessage;
     private bool wasOpen;
     private int? lastEditingTaskId;
@@ -193,12 +205,45 @@
     public IReadOnlyList<ProjectModel> AvailableProjects { get; set; } = [];
 
     [Parameter]
+    public bool RequireAssigneeOnCreate { get; set; }
+
+    [Parameter]
     public EventCallback OnClose { get; set; }
 
     [Parameter]
     public EventCallback<TaskModel> OnTaskSaved { get; set; }
 
     private bool IsEditMode => EditingTask is not null;
+
+    private IReadOnlyList<ProjectMemberModel> OrderedProjectMembers =>
+        projectMembers
+            .OrderBy(m => m.Role != UserRole.Employee)
+            .ThenBy(m => m.FullName)
+            .ToList();
+
+    private IReadOnlyList<ProjectMemberModel> CreateAssignableMembers
+    {
+        get
+        {
+            if (!RequireAssigneeOnCreate)
+            {
+                return OrderedProjectMembers;
+            }
+
+            var employees = projectMembers
+                .Where(m => m.Role == UserRole.Employee)
+                .OrderBy(m => m.FullName)
+                .ToList();
+
+            return employees.Count > 0 ? employees : OrderedProjectMembers;
+        }
+    }
+
+    private IReadOnlyList<TaskItemStatus> EditableStatusOptions =>
+        WorkspaceFormatters.GetAllowedStatusesForUser(
+            isManager,
+            !isManager,
+            EditingTask?.Status ?? updateModel.Status);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -215,6 +260,9 @@
         {
             return;
         }
+
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        isManager = authState.User.IsInRole(nameof(UserRole.Manager));
 
         errorMessage = null;
         projectMembers.Clear();
@@ -272,6 +320,14 @@
             if (result.IsSuccess && result.Data is not null)
             {
                 projectMembers.AddRange(result.Data);
+
+                if (!IsEditMode &&
+                    RequireAssigneeOnCreate &&
+                    !createModel.AssignedToId.HasValue &&
+                    CreateAssignableMembers.Count == 1)
+                {
+                    createModel.AssignedToId = CreateAssignableMembers[0].UserId;
+                }
             }
         }
         finally
@@ -283,6 +339,15 @@
     private async Task HandleCreateAsync()
     {
         errorMessage = null;
+
+        if (RequireAssigneeOnCreate && (!createModel.AssignedToId.HasValue || createModel.AssignedToId.Value <= 0))
+        {
+            errorMessage = CreateAssignableMembers.Count == 0
+                ? "Add an employee to the project before creating an assigned task."
+                : "Please select an employee to assign this task to.";
+            return;
+        }
+
         isSaving = true;
 
         try

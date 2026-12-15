@@ -31,9 +31,8 @@
     else if (task is not null)
     {
         var canUpdateStatus = CanManageTask || task.AssignedToId == currentUserId;
-        var statusOptions = CanManageTask
-            ? Enum.GetValues<TaskItemStatus>()
-            : WorkspaceFormatters.GetAllowedEmployeeStatuses(task.Status);
+        var canMarkComplete = isManager && CanManageTask;
+        var statusOptions = WorkspaceFormatters.GetAllowedStatusesForUser(canMarkComplete, isAdmin, task.Status);
 
         <!-- Task Overview & Description -->
         <section class="admin-glass-card p-3 p-md-4">
@@ -129,7 +128,7 @@
                     <label for="page-detail-status" class="small fw-semibold mb-1 d-block" style="color: var(--forest-green);">
                         Update Status
                     </label>
-                    @if (canUpdateStatus && !(isEmployee && task.Status == TaskItemStatus.Completed))
+                    @if (canUpdateStatus && !(task.Status == TaskItemStatus.Completed && !canMarkComplete))
                     {
                         <select id="page-detail-status"
                                 class="form-select admin-filter-select w-100 py-1 px-2"
