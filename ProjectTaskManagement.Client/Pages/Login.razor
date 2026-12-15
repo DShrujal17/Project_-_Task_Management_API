@@ -180,7 +180,17 @@
             "true",
             StringComparison.OrdinalIgnoreCase);
 
-        Navigation.NavigateTo(mustChangePassword ? "change-password" : "", replace: true);
+        if (mustChangePassword)
+        {
+            Navigation.NavigateTo("change-password", replace: true);
+            return;
+        }
+
+        var defaultRoute = authState.User.IsInRole(nameof(UserRole.Admin))
+            ? "admin/dashboard"
+            : "";
+
+        Navigation.NavigateTo(defaultRoute, replace: true);
     }
 
     private void TogglePasswordVisibility()
@@ -210,7 +220,11 @@
                 return;
             }
 
-            Navigation.NavigateTo("", replace: true);
+            var destination = result.Data.User.Role == UserRole.Admin
+                ? "admin/dashboard"
+                : "";
+
+            Navigation.NavigateTo(destination, replace: true);
         }
         finally
         {

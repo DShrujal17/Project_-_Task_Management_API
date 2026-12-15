@@ -1,0 +1,64 @@
+using ProjectTaskManagement.Client.Models;
+
+namespace ProjectTaskManagement.Client.Services;
+
+public interface IUserService
+{
+    Task<ApiResult<IReadOnlyList<UserProfileModel>>> GetAllUsersAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult<CreateUserResultModel>> CreateUserAsync(CreateUserModel request, CancellationToken cancellationToken = default);
+    Task<ApiResult<UserProfileModel>> UpdateUserAsync(int id, UpdateUserModel request, CancellationToken cancellationToken = default);
+    Task<ApiResult> DeactivateUserAsync(int id, CancellationToken cancellationToken = default);
+}
+
+public class UserService : IUserService
+{
+    private readonly ApiClient _apiClient;
+
+    public UserService(ApiClient apiClient)
+    {
+        _apiClient = apiClient;
+    }
+
+    public Task<ApiResult<IReadOnlyList<UserProfileModel>>> GetAllUsersAsync(CancellationToken cancellationToken = default)
+    {
+        return _apiClient.GetAsync<IReadOnlyList<UserProfileModel>>("api/users", cancellationToken);
+    }
+
+    public Task<ApiResult<CreateUserResultModel>> CreateUserAsync(
+        CreateUserModel request,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = new CreateUserModel
+        {
+            FullName = request.FullName.Trim(),
+            Email = request.Email.Trim(),
+            Role = request.Role,
+            TemporaryPassword = string.IsNullOrWhiteSpace(request.TemporaryPassword)
+                ? null
+                : request.TemporaryPassword
+        };
+
+        return _apiClient.PostAsync<CreateUserModel, CreateUserResultModel>("api/users", payload, cancellationToken);
+    }
+
+    public Task<ApiResult<UserProfileModel>> UpdateUserAsync(
+        int id,
+        UpdateUserModel request,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = new UpdateUserModel
+        {
+            FullName = request.FullName.Trim(),
+            Email = request.Email.Trim(),
+            Role = request.Role,
+            IsActive = request.IsActive
+        };
+
+        return _apiClient.PutAsync<UpdateUserModel, UserProfileModel>($"api/users/{id}", payload, cancellationToken);
+    }
+
+    public Task<ApiResult> DeactivateUserAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return _apiClient.DeleteAsync($"api/users/{id}", cancellationToken);
+    }
+}

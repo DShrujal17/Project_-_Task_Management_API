@@ -1,0 +1,59 @@
+using ProjectTaskManagement.Client.Models;
+
+namespace ProjectTaskManagement.Client.Helpers;
+
+public static class AdminFormatters
+{
+    public static string GetRoleBadgeClass(UserRole role) => role switch
+    {
+        UserRole.Admin => "badge-tomato",
+        UserRole.Manager => "badge-forest",
+        _ => "badge-oat"
+    };
+
+    public static string GetProjectStatusBadgeClass(string? status)
+    {
+        if (string.IsNullOrWhiteSpace(status))
+        {
+            return "badge-oat";
+        }
+
+        return status.Trim().ToLowerInvariant() switch
+        {
+            "completed" => "badge-forest",
+            "active" or "inprogress" or "in progress" => "badge-forest-soft",
+            "on hold" or "onhold" or "delayed" or "cancelled" => "badge-tomato",
+            _ => "badge-oat"
+        };
+    }
+
+    public static string GetTaskStatusLabel(TaskItemStatus status) => status switch
+    {
+        TaskItemStatus.ToDo => "To Do",
+        TaskItemStatus.InProgress => "In Progress",
+        TaskItemStatus.InReview => "In Review",
+        TaskItemStatus.Completed => "Completed",
+        _ => status.ToString()
+    };
+
+    public static string GetTaskStatusBadgeClass(TaskItemStatus status) => status switch
+    {
+        TaskItemStatus.Completed => "badge-forest",
+        TaskItemStatus.InReview => "badge-tomato-soft",
+        TaskItemStatus.InProgress => "badge-forest-soft",
+        _ => "badge-oat"
+    };
+
+    public static string GetPriorityBadgeClass(TaskPriority priority) => priority switch
+    {
+        TaskPriority.Critical => "badge-tomato",
+        TaskPriority.High => "badge-tomato-soft",
+        TaskPriority.Medium => "badge-forest-soft",
+        _ => "badge-oat"
+    };
+
+    public static bool IsOverdue(TaskModel task) =>
+        task.DueDate.HasValue &&
+        task.Status != TaskItemStatus.Completed &&
+        task.DueDate.Value.Date < DateTime.UtcNow.Date;
+}

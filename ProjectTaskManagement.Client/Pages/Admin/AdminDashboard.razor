@@ -1,0 +1,708 @@
+@page "/admin"
+@page "/admin/dashboard"
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@inject IDashboardService DashboardService
+@inject IUserService UserService
+@inject IProjectService ProjectService
+@inject ITaskService TaskService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Admin Dashboard - TaskFlow</PageTitle>
+
+<div class="d-flex flex-column gap-4">
+    <!-- Welcome Banner -->
+    <section class="admin-welcome-panel">
+        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+            <div>
+                <div class="oat-pill mb-3" style="background: rgba(245, 240, 230, 0.14); border-color: rgba(245, 240, 230, 0.24); color: var(--oat-milk);">
+                    <span class="tomato-dot"></span>
+                    <span>Admin Console • System Overview</span>
+                </div>
+                <h1 class="admin-welcome-title mb-2">Welcome back, @adminName</h1>
+                <p class="admin-welcome-sub mb-0">
+                    Monitor organization-wide progress, manage Manager and Employee accounts, and oversee active projects and tasks.
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                <button type="button" class="btn-oat-solid" @onclick="OpenCreateUserModal" disabled="@isLoading">
+                    + New User
+                </button>
+                <button type="button" class="btn-oat-solid" @onclick="OpenCreateProjectModal" disabled="@isLoading">
+                    + New Project
+                </button>
+                <button type="button" class="btn-forest-ghost" @onclick="LoadDashboardAsync" disabled="@isLoading">
+                    @(isLoading ? "Refreshing..." : "Refresh")
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <StatusAlert Message="@errorMessage" IsError="true" />
+    <StatusAlert Message="@successMessage" IsError="false" />
+
+    @if (createdUserResult is not null)
+    {
+        <div class="admin-glass-card p-3 p-md-4" style="border-color: rgba(255, 99, 71, 0.35);">
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="status-pill badge-tomato">Temporary Password Issued</span>
+                        <span class="fw-semibold" style="color: var(--forest-green);">@createdUserResult.User.FullName (@createdUserResult.User.Email)</span>
+                    </div>
+                    <div class="small" style="color: var(--text-body);">
+                        Share this one-time temporary password securely. The user will be required to change it on first login:
+                        <code class="ms-1 px-2 py-1 rounded bg-white border">@createdUserResult.TemporaryPassword</code>
+                    </div>
+                </div>
+                <button type="button" class="btn-action-sm flex-shrink-0" @onclick="() => createdUserResult = null">
+                    Dismiss
+                </button>
+            </div>
+        </div>
+    }
+
+    @if (isLoading && !hasLoadedOnce)
+    {
+        <div class="admin-glass-card p-4">
+            <LoadingSpinner Message="Loading live workspace metrics, users, projects, and tasks..." />
+        </div>
+    }
+    else
+    {
+        <!-- Summary Metric Cards (Real API Data) -->
+        <section class="row g-3 g-md-4" aria-label="Dashboard summary metrics">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="admin-glass-card metric-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="metric-label">Total Users</span>
+                        <span class="status-pill badge-forest-soft">@ActiveUsersCount Active</span>
+                    </div>
+                    <div class="metric-value mb-2">@users.Count</div>
+                    <div class="metric-accent-bar mb-2"></div>
+                    <div class="metric-subtext">
+                        @ManagersCount Managers • @EmployeesCount Employees
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="admin-glass-card metric-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="metric-label">Total Projects</span>
+                        <span class="status-pill badge-forest-soft">@ActiveProjectsCount Active</span>
+                    </div>
+                    <div class="metric-value mb-2">@summary.TotalProjects</div>
+                    <div class="metric-accent-bar mb-2"></div>
+                    <div class="metric-subtext">
+                        @CompletedProjectsCount Completed across organization
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="admin-glass-card metric-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="metric-label">Total Tasks</span>
+                        <span class="status-pill badge-forest-soft">@summary.CompletedTasks Done</span>
+                    </div>
+                    <div class="metric-value mb-2">@summary.TotalTasks</div>
+                    <div class="metric-accent-bar mb-2"></div>
+                    <div class="metric-subtext">
+                        @summary.ToDoTasks To Do • @summary.InProgressTasks In Progress • @summary.InReviewTasks In Review
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="admin-glass-card metric-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="metric-label">Pending Tasks</span>
+                        @if (summary.OverdueTasks > 0)
+                        {
+                            <span class="status-pill badge-tomato">@summary.OverdueTasks Overdue</span>
+                        }
+                        else
+                        {
+                            <span class="status-pill badge-oat">On Track</span>
+                        }
+                    </div>
+                    <div class="metric-value mb-2">@summary.PendingTasks</div>
+                    <div class="metric-accent-bar mb-2"></div>
+                    <div class="metric-subtext">
+                        @(summary.TotalTasks > 0
+                            ? $"{Math.Round((double)summary.CompletedTasks / summary.TotalTasks * 100, 1)}% completion rate"
+                            : "No tasks created yet")
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Users Management Section -->
+        <section class="admin-glass-card p-3 p-md-4">
+            <div class="admin-section-header mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">Manage Users</h2>
+                    <div class="small" style="color: var(--text-muted);">View accounts, edit roles/status, or create Manager and Employee users.</div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="search"
+                           class="admin-filter-input"
+                           placeholder="Filter users..."
+                           @bind="userSearch"
+                           @bind:event="oninput" />
+                    <button type="button" class="btn-forest py-2 px-3" @onclick="OpenCreateUserModal">
+                        + Add User
+                    </button>
+                    <a href="admin/users" class="btn-oat-outline py-2 px-3">View All</a>
+                </div>
+            </div>
+
+            @if (FilteredUsers.Count == 0)
+            {
+                <div class="admin-empty-state">
+                    @(users.Count == 0 ? "No user accounts found." : "No users match your search filter.")
+                </div>
+            }
+            else
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Password</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var user in FilteredUsers.Take(8))
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@user.FullName</div>
+                                        <div class="small" style="color: var(--text-muted);">@user.Email</div>
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @AdminFormatters.GetRoleBadgeClass(user.Role)">@user.Role</span>
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @(user.IsActive ? "badge-forest-soft" : "badge-tomato-soft")">
+                                            @(user.IsActive ? "Active" : "Inactive")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @(user.MustChangePassword ? "badge-tomato-soft" : "badge-oat")">
+                                            @(user.MustChangePassword ? "Must Change" : "Updated")
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <button type="button" class="btn-action-sm" @onclick="() => OpenEditUserModal(user)">
+                                                Edit
+                                            </button>
+                                            @if (confirmDeactivateUserId == user.Id)
+                                            {
+                                                <button type="button" class="btn-action-danger" disabled="@isBusyAction" @onclick="() => ConfirmDeactivateUserAsync(user)">
+                                                    Confirm
+                                                </button>
+                                                <button type="button" class="btn-action-sm" disabled="@isBusyAction" @onclick="() => confirmDeactivateUserId = null">
+                                                    Cancel
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button"
+                                                        class="btn-action-danger"
+                                                        disabled="@(!user.IsActive || (currentAdminId.HasValue && user.Id == currentAdminId.Value))"
+                                                        @onclick="() => confirmDeactivateUserId = user.Id">
+                                                    Deactivate
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <!-- Projects Management Section -->
+        <section class="admin-glass-card p-3 p-md-4">
+            <div class="admin-section-header mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">Manage Projects</h2>
+                    <div class="small" style="color: var(--text-muted);">Monitor project timelines, team members, and task completion progress.</div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="search"
+                           class="admin-filter-input"
+                           placeholder="Filter projects..."
+                           @bind="projectSearch"
+                           @bind:event="oninput" />
+                    <button type="button" class="btn-forest py-2 px-3" @onclick="OpenCreateProjectModal">
+                        + Add Project
+                    </button>
+                    <a href="admin/projects" class="btn-oat-outline py-2 px-3">View All</a>
+                </div>
+            </div>
+
+            @if (FilteredProjects.Count == 0)
+            {
+                <div class="admin-empty-state">
+                    @(projects.Count == 0 ? "No projects created yet." : "No projects match your search filter.")
+                </div>
+            }
+            else
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Owner</th>
+                                <th>Timeline</th>
+                                <th>Members</th>
+                                <th>Progress</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var project in FilteredProjects.Take(8))
+                            {
+                                var progress = progressByProjectId.GetValueOrDefault(project.Id);
+                                var pct = progress?.ProgressPercentage ?? 0;
+
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@project.Name</div>
+                                        @if (!string.IsNullOrWhiteSpace(project.Description))
+                                        {
+                                            <div class="small text-truncate" style="color: var(--text-muted); max-width: 240px;">
+                                                @project.Description
+                                            </div>
+                                        }
+                                    </td>
+                                    <td class="small">@project.CreatedByName</td>
+                                    <td class="small" style="color: var(--text-muted); white-space: nowrap;">
+                                        @project.StartDate.ToString("MMM dd, yyyy")
+                                        @(project.EndDate.HasValue ? $" - {project.EndDate.Value:MMM dd, yyyy}" : "")
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn-action-sm" @onclick="() => OpenMembersModal(project)">
+                                            @project.MemberCount Members
+                                        </button>
+                                    </td>
+                                    <td style="min-width: 140px;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress-track">
+                                                <div class="progress-fill" style="width: @($"{Math.Clamp(pct, 0, 100):0}%")"></div>
+                                            </div>
+                                            <span class="small fw-semibold" style="color: var(--forest-green);">@($"{pct:0}%")</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @AdminFormatters.GetProjectStatusBadgeClass(project.Status)">@project.Status</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <button type="button" class="btn-action-sm" @onclick="() => OpenEditProjectModal(project)">
+                                                Edit
+                                            </button>
+                                            @if (confirmDeleteProjectId == project.Id)
+                                            {
+                                                <button type="button" class="btn-action-danger" disabled="@isBusyAction" @onclick="() => ConfirmDeleteProjectAsync(project)">
+                                                    Confirm
+                                                </button>
+                                                <button type="button" class="btn-action-sm" disabled="@isBusyAction" @onclick="() => confirmDeleteProjectId = null">
+                                                    Cancel
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn-action-danger" @onclick="() => confirmDeleteProjectId = project.Id">
+                                                    Delete
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <!-- Recent Tasks Overview Section -->
+        <section class="admin-glass-card p-3 p-md-4">
+            <div class="admin-section-header mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">All Tasks Overview</h2>
+                    <div class="small" style="color: var(--text-muted);">Latest tasks across every project and assignee.</div>
+                </div>
+                <a href="admin/tasks" class="btn-oat-outline py-2 px-3">Filter &amp; View All Tasks</a>
+            </div>
+
+            @if (tasks.Count == 0)
+            {
+                <div class="admin-empty-state">
+                    No tasks found across projects yet.
+                </div>
+            }
+            else
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Project</th>
+                                <th>Assignee</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Due Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var task in tasks.Take(8))
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@task.Title</div>
+                                        @if (!string.IsNullOrWhiteSpace(task.Description))
+                                        {
+                                            <div class="small text-truncate" style="color: var(--text-muted); max-width: 240px;">
+                                                @task.Description
+                                            </div>
+                                        }
+                                    </td>
+                                    <td class="small">@task.ProjectName</td>
+                                    <td class="small">
+                                        @if (string.IsNullOrWhiteSpace(task.AssignedToName))
+                                        {
+                                            <span class="status-pill badge-oat">Unassigned</span>
+                                        }
+                                        else
+                                        {
+                                            @task.AssignedToName
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @AdminFormatters.GetPriorityBadgeClass(task.Priority)">@task.Priority</span>
+                                    </td>
+                                    <td>
+                                        <span class="status-pill @AdminFormatters.GetTaskStatusBadgeClass(task.Status)">
+                                            @AdminFormatters.GetTaskStatusLabel(task.Status)
+                                        </span>
+                                    </td>
+                                    <td class="small" style="white-space: nowrap;">
+                                        @if (task.DueDate.HasValue)
+                                        {
+                                            <span>@task.DueDate.Value.ToString("MMM dd, yyyy")</span>
+                                            @if (AdminFormatters.IsOverdue(task))
+                                            {
+                                                <span class="status-pill badge-tomato ms-1">Overdue</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span style="color: var(--text-muted);">No due date</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+</div>
+
+<UserEditorModal IsOpen="@userModalOpen"
+                 EditingUser="@editingUser"
+                 CurrentAdminId="@currentAdminId"
+                 OnClose="() => userModalOpen = false"
+                 OnUserCreated="HandleUserCreatedAsync"
+                 OnUserUpdated="HandleUserUpdatedAsync" />
+
+<ProjectEditorModal IsOpen="@projectModalOpen"
+                    EditingProject="@editingProject"
+                    OnClose="() => projectModalOpen = false"
+                    OnProjectSaved="HandleProjectSavedAsync" />
+
+<ProjectMembersModal IsOpen="@membersModalOpen"
+                     Project="@selectedMembersProject"
+                     AllUsers="@users"
+                     OnClose="() => membersModalOpen = false"
+                     OnMembersChanged="HandleMembersChangedAsync" />
+
+@code {
+    private readonly List<UserProfileModel> users = [];
+    private readonly List<ProjectModel> projects = [];
+    private readonly List<TaskModel> tasks = [];
+    private readonly Dictionary<int, ProjectProgressModel> progressByProjectId = [];
+    private DashboardSummaryModel summary = new();
+
+    private string adminName = "Administrator";
+    private int? currentAdminId;
+    private bool isLoading = true;
+    private bool hasLoadedOnce;
+    private bool isBusyAction;
+    private string? errorMessage;
+    private string? successMessage;
+    private string userSearch = string.Empty;
+    private string projectSearch = string.Empty;
+
+    private bool userModalOpen;
+    private UserProfileModel? editingUser;
+    private CreateUserResultModel? createdUserResult;
+    private int? confirmDeactivateUserId;
+
+    private bool projectModalOpen;
+    private ProjectModel? editingProject;
+    private int? confirmDeleteProjectId;
+
+    private bool membersModalOpen;
+    private ProjectModel? selectedMembersProject;
+
+    private int ActiveUsersCount => users.Count(u => u.IsActive);
+    private int ManagersCount => users.Count(u => u.Role == UserRole.Manager);
+    private int EmployeesCount => users.Count(u => u.Role == UserRole.Employee);
+    private int ActiveProjectsCount => projects.Count(p => !string.Equals(p.Status, "Completed", StringComparison.OrdinalIgnoreCase));
+    private int CompletedProjectsCount => projects.Count(p => string.Equals(p.Status, "Completed", StringComparison.OrdinalIgnoreCase));
+
+    private IReadOnlyList<UserProfileModel> FilteredUsers =>
+        string.IsNullOrWhiteSpace(userSearch)
+            ? users
+            : users.Where(u =>
+                u.FullName.Contains(userSearch, StringComparison.OrdinalIgnoreCase) ||
+                u.Email.Contains(userSearch, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    private IReadOnlyList<ProjectModel> FilteredProjects =>
+        string.IsNullOrWhiteSpace(projectSearch)
+            ? projects
+            : projects.Where(p =>
+                p.Name.Contains(projectSearch, StringComparison.OrdinalIgnoreCase) ||
+                p.CreatedByName.Contains(projectSearch, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        adminName = authState.User.FindFirst(ClaimTypes.Name)?.Value ?? "Administrator";
+
+        if (int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id))
+        {
+            currentAdminId = id;
+        }
+
+        await LoadDashboardAsync();
+    }
+
+    private async Task LoadDashboardAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        confirmDeactivateUserId = null;
+        confirmDeleteProjectId = null;
+
+        try
+        {
+            var summaryTask = DashboardService.GetSummaryAsync();
+            var usersTask = UserService.GetAllUsersAsync();
+            var projectsTask = ProjectService.GetProjectsAsync();
+            var progressTask = ProjectService.GetProjectsProgressAsync();
+            var tasksTask = TaskService.GetTasksAsync(new TaskFilterModel { SortBy = "createdDate", SortOrder = "desc" });
+
+            await Task.WhenAll(summaryTask, usersTask, projectsTask, progressTask, tasksTask);
+
+            var errors = new List<string>();
+
+            var summaryResult = summaryTask.Result;
+            if (summaryResult.IsSuccess && summaryResult.Data is not null)
+            {
+                summary = summaryResult.Data;
+            }
+            else if (!string.IsNullOrWhiteSpace(summaryResult.ErrorMessage))
+            {
+                errors.Add(summaryResult.ErrorMessage);
+            }
+
+            var usersResult = usersTask.Result;
+            users.Clear();
+            if (usersResult.IsSuccess && usersResult.Data is not null)
+            {
+                users.AddRange(usersResult.Data);
+            }
+            else if (!string.IsNullOrWhiteSpace(usersResult.ErrorMessage))
+            {
+                errors.Add(usersResult.ErrorMessage);
+            }
+
+            var projectsResult = projectsTask.Result;
+            projects.Clear();
+            if (projectsResult.IsSuccess && projectsResult.Data is not null)
+            {
+                projects.AddRange(projectsResult.Data);
+            }
+            else if (!string.IsNullOrWhiteSpace(projectsResult.ErrorMessage))
+            {
+                errors.Add(projectsResult.ErrorMessage);
+            }
+
+            var progressResult = progressTask.Result;
+            progressByProjectId.Clear();
+            if (progressResult.IsSuccess && progressResult.Data is not null)
+            {
+                foreach (var item in progressResult.Data)
+                {
+                    progressByProjectId[item.ProjectId] = item;
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(progressResult.ErrorMessage))
+            {
+                errors.Add(progressResult.ErrorMessage);
+            }
+
+            var tasksResult = tasksTask.Result;
+            tasks.Clear();
+            if (tasksResult.IsSuccess && tasksResult.Data is not null)
+            {
+                tasks.AddRange(tasksResult.Data);
+            }
+            else if (!string.IsNullOrWhiteSpace(tasksResult.ErrorMessage))
+            {
+                errors.Add(tasksResult.ErrorMessage);
+            }
+
+            if (errors.Count > 0)
+            {
+                errorMessage = errors.First();
+            }
+
+            hasLoadedOnce = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void OpenCreateUserModal()
+    {
+        editingUser = null;
+        userModalOpen = true;
+    }
+
+    private void OpenEditUserModal(UserProfileModel user)
+    {
+        editingUser = user;
+        userModalOpen = true;
+    }
+
+    private async Task HandleUserCreatedAsync(CreateUserResultModel result)
+    {
+        userModalOpen = false;
+        createdUserResult = result;
+        successMessage = $"Created {result.User.Role} account for {result.User.FullName}.";
+        await LoadDashboardAsync();
+    }
+
+    private async Task HandleUserUpdatedAsync(UserProfileModel updatedUser)
+    {
+        userModalOpen = false;
+        successMessage = $"Updated account for {updatedUser.FullName}.";
+        await LoadDashboardAsync();
+    }
+
+    private async Task ConfirmDeactivateUserAsync(UserProfileModel user)
+    {
+        errorMessage = null;
+        successMessage = null;
+        isBusyAction = true;
+
+        try
+        {
+            var result = await UserService.DeactivateUserAsync(user.Id);
+            confirmDeactivateUserId = null;
+
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to deactivate user.";
+                return;
+            }
+
+            successMessage = $"Deactivated {user.FullName}.";
+            await LoadDashboardAsync();
+        }
+        finally
+        {
+            isBusyAction = false;
+        }
+    }
+
+    private void OpenCreateProjectModal()
+    {
+        editingProject = null;
+        projectModalOpen = true;
+    }
+
+    private void OpenEditProjectModal(ProjectModel project)
+    {
+        editingProject = project;
+        projectModalOpen = true;
+    }
+
+    private void OpenMembersModal(ProjectModel project)
+    {
+        selectedMembersProject = project;
+        membersModalOpen = true;
+    }
+
+    private async Task HandleProjectSavedAsync(ProjectModel project)
+    {
+        projectModalOpen = false;
+        successMessage = $"Saved project \"{project.Name}\".";
+        await LoadDashboardAsync();
+    }
+
+    private async Task HandleMembersChangedAsync()
+    {
+        await LoadDashboardAsync();
+    }
+
+    private async Task ConfirmDeleteProjectAsync(ProjectModel project)
+    {
+        errorMessage = null;
+        successMessage = null;
+        isBusyAction = true;
+
+        try
+        {
+            var result = await ProjectService.DeleteProjectAsync(project.Id);
+            confirmDeleteProjectId = null;
+
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to delete project.";
+                return;
+            }
+
+            successMessage = $"Deleted project \"{project.Name}\".";
+            await LoadDashboardAsync();
+        }
+        finally
+        {
+            isBusyAction = false;
+        }
+    }
+}

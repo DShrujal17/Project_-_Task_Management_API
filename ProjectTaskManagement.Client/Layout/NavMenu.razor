@@ -36,6 +36,10 @@
                         }
                         else
                         {
+                            @if (context.User.IsInRole(nameof(UserRole.Admin)))
+                            {
+                                <a class="btn-nav-warning ms-2" href="admin/dashboard">Admin Dashboard</a>
+                            }
                             <a class="forest-nav-link" href="change-password">Change Password</a>
                         }
                         <div class="user-session-pill ms-2">
@@ -75,6 +79,12 @@
                         }
                         else
                         {
+                            @if (context.User.IsInRole(nameof(UserRole.Admin)))
+                            {
+                                <a class="btn-nav-warning text-center mt-2" href="admin/dashboard" @onclick="CloseNavMenu">
+                                    Admin Dashboard
+                                </a>
+                            }
                             <a class="mobile-nav-link" href="change-password" @onclick="CloseNavMenu">
                                 Change Password
                             </a>

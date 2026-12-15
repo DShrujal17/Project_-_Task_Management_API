@@ -1,0 +1,249 @@
+@inject IUserService UserService
+
+@if (IsOpen)
+{
+    <div class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+        <div class="admin-modal-panel">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                    <div class="oat-pill mb-2">
+                        <span class="tomato-dot"></span>
+                        <span>@(IsEditMode ? "Update Account" : "New Account")</span>
+                    </div>
+                    <h2 id="user-modal-title" class="h4 fw-bold mb-0" style="color: var(--forest-green);">
+                        @(IsEditMode ? $"Edit User: {EditingUser!.FullName}" : "Create Manager or Employee")
+                    </h2>
+                </div>
+                <button type="button" class="btn-action-sm" @onclick="CloseAsync" disabled="@isSaving">
+                    Close
+                </button>
+            </div>
+
+            <StatusAlert Message="@errorMessage" IsError="true" />
+
+            @if (IsEditMode)
+            {
+                <EditForm Model="@updateModel" OnValidSubmit="HandleUpdateAsync">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label for="edit-user-name" class="form-label fw-semibold small" style="color: var(--forest-green);">Full Name</label>
+                        <InputText id="edit-user-name" @bind-Value="updateModel.FullName" class="form-control admin-filter-input w-100" disabled="@isSaving" />
+                        <ValidationMessage For="@(() => updateModel.FullName)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="edit-user-email" class="form-label fw-semibold small" style="color: var(--forest-green);">Email Address</label>
+                        <InputText id="edit-user-email" @bind-Value="updateModel.Email" class="form-control admin-filter-input w-100" type="email" disabled="@isSaving" />
+                        <ValidationMessage For="@(() => updateModel.Email)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <label for="edit-user-role" class="form-label fw-semibold small" style="color: var(--forest-green);">Role</label>
+                            <InputSelect id="edit-user-role" @bind-Value="updateModel.Role" class="form-select admin-filter-select w-100" disabled="@(isSaving || IsEditingSelf)">
+                                <option value="@UserRole.Admin">Admin</option>
+                                <option value="@UserRole.Manager">Manager</option>
+                                <option value="@UserRole.Employee">Employee</option>
+                            </InputSelect>
+                        </div>
+                        <div class="col-sm-6 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <InputCheckbox id="edit-user-active" @bind-Value="updateModel.IsActive" class="form-check-input" disabled="@(isSaving || IsEditingSelf)" />
+                                <label class="form-check-label fw-semibold small" for="edit-user-active" style="color: var(--forest-green);">
+                                    Account Active
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (IsEditingSelf)
+                    {
+                        <p class="small mb-3" style="color: var(--text-muted);">
+                            Your own role and active status cannot be changed here.
+                        </p>
+                    }
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn-oat-outline py-2 px-3" @onclick="CloseAsync" disabled="@isSaving">Cancel</button>
+                        <button type="submit" class="btn-forest py-2 px-4" disabled="@isSaving">
+                            @(isSaving ? "Saving..." : "Save Changes")
+                        </button>
+                    </div>
+                </EditForm>
+            }
+            else
+            {
+                <EditForm Model="@createModel" OnValidSubmit="HandleCreateAsync">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label for="create-user-name" class="form-label fw-semibold small" style="color: var(--forest-green);">Full Name</label>
+                        <InputText id="create-user-name" @bind-Value="createModel.FullName" class="form-control admin-filter-input w-100" placeholder="Jane Doe" disabled="@isSaving" />
+                        <ValidationMessage For="@(() => createModel.FullName)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="create-user-email" class="form-label fw-semibold small" style="color: var(--forest-green);">Email Address</label>
+                        <InputText id="create-user-email" @bind-Value="createModel.Email" class="form-control admin-filter-input w-100" type="email" placeholder="jane@company.com" disabled="@isSaving" />
+                        <ValidationMessage For="@(() => createModel.Email)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="create-user-role" class="form-label fw-semibold small" style="color: var(--forest-green);">Role</label>
+                        <InputSelect id="create-user-role" @bind-Value="createModel.Role" class="form-select admin-filter-select w-100" disabled="@isSaving">
+                            <option value="@UserRole.Manager">Manager</option>
+                            <option value="@UserRole.Employee">Employee</option>
+                        </InputSelect>
+                        <ValidationMessage For="@(() => createModel.Role)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="create-user-temp-pw" class="form-label fw-semibold small mb-0" style="color: var(--forest-green);">
+                                Temporary Password <span class="fw-normal" style="color: var(--text-muted);">(optional)</span>
+                            </label>
+                            <button type="button" class="btn-action-sm" @onclick="() => showTempPassword = !showTempPassword" disabled="@isSaving">
+                                @(showTempPassword ? "Hide" : "Show")
+                            </button>
+                        </div>
+                        <InputText id="create-user-temp-pw"
+                                   @bind-Value="createModel.TemporaryPassword"
+                                   class="form-control admin-filter-input w-100"
+                                   type="@(showTempPassword ? "text" : "password")"
+                                   placeholder="Leave blank to auto-generate a secure password"
+                                   disabled="@isSaving" />
+                        <ValidationMessage For="@(() => createModel.TemporaryPassword)" class="text-danger small mt-1 d-block" />
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn-oat-outline py-2 px-3" @onclick="CloseAsync" disabled="@isSaving">Cancel</button>
+                        <button type="submit" class="btn-forest py-2 px-4" disabled="@isSaving">
+                            @(isSaving ? "Creating..." : "Create User")
+                        </button>
+                    </div>
+                </EditForm>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private CreateUserModel createModel = new();
+    private UpdateUserModel updateModel = new();
+    private bool isSaving;
+    private bool showTempPassword;
+    private string? errorMessage;
+    private bool wasOpen;
+    private int? lastEditingUserId;
+
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter]
+    public UserProfileModel? EditingUser { get; set; }
+
+    [Parameter]
+    public int? CurrentAdminId { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback<CreateUserResultModel> OnUserCreated { get; set; }
+
+    [Parameter]
+    public EventCallback<UserProfileModel> OnUserUpdated { get; set; }
+
+    private bool IsEditMode => EditingUser is not null;
+    private bool IsEditingSelf => EditingUser is not null && CurrentAdminId.HasValue && EditingUser.Id == CurrentAdminId.Value;
+
+    protected override void OnParametersSet()
+    {
+        var currentEditingId = EditingUser?.Id;
+        if (IsOpen == wasOpen && currentEditingId == lastEditingUserId)
+        {
+            return;
+        }
+
+        wasOpen = IsOpen;
+        lastEditingUserId = currentEditingId;
+
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        showTempPassword = false;
+
+        if (EditingUser is not null)
+        {
+            updateModel = new UpdateUserModel
+            {
+                FullName = EditingUser.FullName,
+                Email = EditingUser.Email,
+                Role = EditingUser.Role,
+                IsActive = EditingUser.IsActive
+            };
+        }
+        else
+        {
+            createModel = new CreateUserModel
+            {
+                Role = UserRole.Employee
+            };
+        }
+    }
+
+    private async Task HandleCreateAsync()
+    {
+        errorMessage = null;
+        isSaving = true;
+
+        try
+        {
+            var result = await UserService.CreateUserAsync(createModel);
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to create user.";
+                return;
+            }
+
+            await OnUserCreated.InvokeAsync(result.Data);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task HandleUpdateAsync()
+    {
+        if (EditingUser is null)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        isSaving = true;
+
+        try
+        {
+            var result = await UserService.UpdateUserAsync(EditingUser.Id, updateModel);
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to update user.";
+                return;
+            }
+
+            await OnUserUpdated.InvokeAsync(result.Data);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

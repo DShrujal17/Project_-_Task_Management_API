@@ -1,0 +1,288 @@
+@page "/admin/users"
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@inject IUserService UserService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Users - Admin - TaskFlow</PageTitle>
+
+<div class="d-flex flex-column gap-4">
+    <section class="admin-glass-card p-3 p-md-4">
+        <div class="admin-section-header">
+            <div>
+                <div class="oat-pill mb-2">
+                    <span class="tomato-dot"></span>
+                    <span>User Management</span>
+                </div>
+                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">All Users</h1>
+                <p class="small mb-0" style="color: var(--text-muted);">
+                    Create Manager or Employee accounts, edit profile details/roles, and deactivate inactive accounts.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn-forest py-2 px-3" @onclick="OpenCreateModal">
+                    + New User
+                </button>
+                <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadUsersAsync" disabled="@isLoading">
+                    Refresh
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <StatusAlert Message="@errorMessage" IsError="true" />
+    <StatusAlert Message="@successMessage" IsError="false" />
+
+    @if (createdUserResult is not null)
+    {
+        <div class="admin-glass-card p-3 p-md-4" style="border-color: rgba(255, 99, 71, 0.35);">
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="status-pill badge-tomato">Temporary Password Issued</span>
+                        <span class="fw-semibold" style="color: var(--forest-green);">@createdUserResult.User.FullName (@createdUserResult.User.Email)</span>
+                    </div>
+                    <div class="small" style="color: var(--text-body);">
+                        Share this one-time temporary password out-of-band. It will not be displayed again:
+                        <code class="ms-1 px-2 py-1 rounded bg-white border">@createdUserResult.TemporaryPassword</code>
+                    </div>
+                </div>
+                <button type="button" class="btn-action-sm flex-shrink-0" @onclick="() => createdUserResult = null">
+                    Dismiss
+                </button>
+            </div>
+        </div>
+    }
+
+    <section class="admin-glass-card p-3 p-md-4">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <input type="search"
+                   class="admin-filter-input flex-grow-1"
+                   style="min-width: 220px;"
+                   placeholder="Search by name or email..."
+                   @bind="searchTerm"
+                   @bind:event="oninput" />
+
+            <select class="admin-filter-select" @bind="roleFilter">
+                <option value="">All Roles</option>
+                <option value="Admin">Admin</option>
+                <option value="Manager">Manager</option>
+                <option value="Employee">Employee</option>
+            </select>
+
+            <select class="admin-filter-select" @bind="statusFilter">
+                <option value="">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+        </div>
+
+        @if (isLoading)
+        {
+            <LoadingSpinner Message="Loading users..." />
+        }
+        else if (FilteredUsers.Count == 0)
+        {
+            <div class="admin-empty-state">
+                @(users.Count == 0 ? "No users found." : "No users match the selected filters.")
+            </div>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Password Status</th>
+                            <th>Created</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in FilteredUsers)
+                        {
+                            <tr>
+                                <td class="small" style="color: var(--text-muted);">#@user.Id</td>
+                                <td class="fw-semibold">@user.FullName</td>
+                                <td class="small">@user.Email</td>
+                                <td>
+                                    <span class="status-pill @AdminFormatters.GetRoleBadgeClass(user.Role)">@user.Role</span>
+                                </td>
+                                <td>
+                                    <span class="status-pill @(user.IsActive ? "badge-forest-soft" : "badge-tomato-soft")">
+                                        @(user.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="status-pill @(user.MustChangePassword ? "badge-tomato-soft" : "badge-oat")">
+                                        @(user.MustChangePassword ? "Must Change" : "Updated")
+                                    </span>
+                                </td>
+                                <td class="small" style="color: var(--text-muted); white-space: nowrap;">
+                                    @user.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex align-items-center gap-1">
+                                        <button type="button" class="btn-action-sm" @onclick="() => OpenEditModal(user)">
+                                            Edit
+                                        </button>
+                                        @if (confirmDeactivateUserId == user.Id)
+                                        {
+                                            <button type="button" class="btn-action-danger" disabled="@isBusy" @onclick="() => ConfirmDeactivateAsync(user)">
+                                                Confirm
+                                            </button>
+                                            <button type="button" class="btn-action-sm" disabled="@isBusy" @onclick="() => confirmDeactivateUserId = null">
+                                                Cancel
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="btn-action-danger"
+                                                    disabled="@(!user.IsActive || (currentAdminId.HasValue && user.Id == currentAdminId.Value))"
+                                                    @onclick="() => confirmDeactivateUserId = user.Id">
+                                                Deactivate
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+<UserEditorModal IsOpen="@modalOpen"
+                 EditingUser="@editingUser"
+                 CurrentAdminId="@currentAdminId"
+                 OnClose="() => modalOpen = false"
+                 OnUserCreated="HandleUserCreatedAsync"
+                 OnUserUpdated="HandleUserUpdatedAsync" />
+
+@code {
+    private readonly List<UserProfileModel> users = [];
+    private int? currentAdminId;
+    private bool isLoading = true;
+    private bool isBusy;
+    private string? errorMessage;
+    private string? successMessage;
+    private string searchTerm = string.Empty;
+    private string roleFilter = string.Empty;
+    private string statusFilter = string.Empty;
+
+    private bool modalOpen;
+    private UserProfileModel? editingUser;
+    private CreateUserResultModel? createdUserResult;
+    private int? confirmDeactivateUserId;
+
+    private IReadOnlyList<UserProfileModel> FilteredUsers =>
+        users.Where(u =>
+            (string.IsNullOrWhiteSpace(searchTerm) ||
+             u.FullName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+             u.Email.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(roleFilter) ||
+             u.Role.ToString().Equals(roleFilter, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(statusFilter) ||
+             (statusFilter == "active" && u.IsActive) ||
+             (statusFilter == "inactive" && !u.IsActive))
+        ).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        if (int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id))
+        {
+            currentAdminId = id;
+        }
+
+        await LoadUsersAsync();
+    }
+
+    private async Task LoadUsersAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        confirmDeactivateUserId = null;
+
+        try
+        {
+            var result = await UserService.GetAllUsersAsync();
+            users.Clear();
+
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to load users.";
+                return;
+            }
+
+            users.AddRange(result.Data);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void OpenCreateModal()
+    {
+        editingUser = null;
+        modalOpen = true;
+    }
+
+    private void OpenEditModal(UserProfileModel user)
+    {
+        editingUser = user;
+        modalOpen = true;
+    }
+
+    private async Task HandleUserCreatedAsync(CreateUserResultModel result)
+    {
+        modalOpen = false;
+        createdUserResult = result;
+        successMessage = $"Created {result.User.Role} account for {result.User.FullName}.";
+        await LoadUsersAsync();
+    }
+
+    private async Task HandleUserUpdatedAsync(UserProfileModel updatedUser)
+    {
+        modalOpen = false;
+        successMessage = $"Updated account for {updatedUser.FullName}.";
+        await LoadUsersAsync();
+    }
+
+    private async Task ConfirmDeactivateAsync(UserProfileModel user)
+    {
+        errorMessage = null;
+        successMessage = null;
+        isBusy = true;
+
+        try
+        {
+            var result = await UserService.DeactivateUserAsync(user.Id);
+            confirmDeactivateUserId = null;
+
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to deactivate user.";
+                return;
+            }
+
+            successMessage = $"Deactivated {user.FullName}.";
+            await LoadUsersAsync();
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+}

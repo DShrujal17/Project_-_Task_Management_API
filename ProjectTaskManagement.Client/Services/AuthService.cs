@@ -7,6 +7,7 @@ public interface IAuthService
 {
     Task<ApiResult<LoginResultModel>> LoginAsync(LoginModel request, CancellationToken cancellationToken = default);
     Task<ApiResult<MessageResponseModel>> ChangePasswordAsync(ChangePasswordModel request, CancellationToken cancellationToken = default);
+    Task<ApiResult<UserProfileModel>> GetCurrentUserAsync(CancellationToken cancellationToken = default);
     Task LogoutAsync();
 }
 
@@ -71,6 +72,11 @@ public class AuthService : IAuthService
         // Clear the prior session (whose JWT claims still reflect first-login status) so the user gets a fresh token on next sign-in.
         await _authStateProvider.MarkUserLoggedOutAsync();
         return result;
+    }
+
+    public Task<ApiResult<UserProfileModel>> GetCurrentUserAsync(CancellationToken cancellationToken = default)
+    {
+        return _apiClient.GetAsync<UserProfileModel>("api/auth/me", cancellationToken);
     }
 
     public async Task LogoutAsync()

@@ -1,0 +1,254 @@
+@page "/admin/tasks"
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
+@inject ITaskService TaskService
+@inject IProjectService ProjectService
+
+<PageTitle>Tasks - Admin - TaskFlow</PageTitle>
+
+<div class="d-flex flex-column gap-4">
+    <section class="admin-glass-card p-3 p-md-4">
+        <div class="admin-section-header">
+            <div>
+                <div class="oat-pill mb-2">
+                    <span class="tomato-dot"></span>
+                    <span>System Tasks</span>
+                </div>
+                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">All Tasks</h1>
+                <p class="small mb-0" style="color: var(--text-muted);">
+                    Search, filter, and inspect every task across projects, assignees, priorities, and deadlines.
+                </p>
+            </div>
+            <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadTasksAsync" disabled="@isLoading">
+                Refresh
+            </button>
+        </div>
+    </section>
+
+    <StatusAlert Message="@errorMessage" IsError="true" />
+
+    <section class="admin-glass-card p-3 p-md-4">
+        <div class="row g-2 mb-3 align-items-end">
+            <div class="col-12 col-md-4">
+                <label for="task-search" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Search</label>
+                <input id="task-search"
+                       type="search"
+                       class="admin-filter-input w-100"
+                       placeholder="Search title or description..."
+                       @bind="searchTerm" />
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label for="task-project" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Project</label>
+                <select id="task-project" class="admin-filter-select w-100" @bind="selectedProjectId">
+                    <option value="">All Projects</option>
+                    @foreach (var project in projects)
+                    {
+                        <option value="@project.Id">@project.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label for="task-status" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Status</label>
+                <select id="task-status" class="admin-filter-select w-100" @bind="selectedStatus">
+                    <option value="">All</option>
+                    <option value="@TaskItemStatus.ToDo">To Do</option>
+                    <option value="@TaskItemStatus.InProgress">In Progress</option>
+                    <option value="@TaskItemStatus.InReview">In Review</option>
+                    <option value="@TaskItemStatus.Completed">Completed</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label for="task-priority" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Priority</label>
+                <select id="task-priority" class="admin-filter-select w-100" @bind="selectedPriority">
+                    <option value="">All</option>
+                    <option value="@TaskPriority.Low">Low</option>
+                    <option value="@TaskPriority.Medium">Medium</option>
+                    <option value="@TaskPriority.High">High</option>
+                    <option value="@TaskPriority.Critical">Critical</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label for="task-sort" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Sort By</label>
+                <select id="task-sort" class="admin-filter-select w-100" @bind="sortBy">
+                    <option value="createdDate">Created Date</option>
+                    <option value="dueDate">Due Date</option>
+                    <option value="priority">Priority</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <select class="admin-filter-select" @bind="sortOrder" aria-label="Sort order">
+                    <option value="desc">Newest / Highest First</option>
+                    <option value="asc">Oldest / Lowest First</option>
+                </select>
+                <button type="button" class="btn-forest py-2 px-3" @onclick="LoadTasksAsync" disabled="@isLoading">
+                    Apply Filters
+                </button>
+                <button type="button" class="btn-oat-outline py-2 px-3" @onclick="ResetFiltersAsync" disabled="@isLoading">
+                    Reset
+                </button>
+            </div>
+            <div class="small" style="color: var(--text-muted);">
+                Showing @tasks.Count task@(tasks.Count == 1 ? "" : "s")
+            </div>
+        </div>
+
+        @if (isLoading)
+        {
+            <LoadingSpinner Message="Loading tasks..." />
+        }
+        else if (tasks.Count == 0)
+        {
+            <div class="admin-empty-state">
+                No tasks matched the current filters.
+            </div>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Project</th>
+                            <th>Assignee</th>
+                            <th>Created By</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Due Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var task in tasks)
+                        {
+                            <tr>
+                                <td class="small" style="color: var(--text-muted);">#@task.Id</td>
+                                <td>
+                                    <div class="fw-semibold">@task.Title</div>
+                                    @if (!string.IsNullOrWhiteSpace(task.Description))
+                                    {
+                                        <div class="small text-truncate" style="color: var(--text-muted); max-width: 240px;">
+                                            @task.Description
+                                        </div>
+                                    }
+                                </td>
+                                <td class="small">@task.ProjectName</td>
+                                <td class="small">
+                                    @if (string.IsNullOrWhiteSpace(task.AssignedToName))
+                                    {
+                                        <span class="status-pill badge-oat">Unassigned</span>
+                                    }
+                                    else
+                                    {
+                                        @task.AssignedToName
+                                    }
+                                </td>
+                                <td class="small" style="color: var(--text-muted);">@task.CreatedByName</td>
+                                <td>
+                                    <span class="status-pill @AdminFormatters.GetPriorityBadgeClass(task.Priority)">@task.Priority</span>
+                                </td>
+                                <td>
+                                    <span class="status-pill @AdminFormatters.GetTaskStatusBadgeClass(task.Status)">
+                                        @AdminFormatters.GetTaskStatusLabel(task.Status)
+                                    </span>
+                                </td>
+                                <td class="small" style="white-space: nowrap;">
+                                    @if (task.DueDate.HasValue)
+                                    {
+                                        <span>@task.DueDate.Value.ToString("MMM dd, yyyy")</span>
+                                        @if (AdminFormatters.IsOverdue(task))
+                                        {
+                                            <span class="status-pill badge-tomato ms-1">Overdue</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span style="color: var(--text-muted);">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private readonly List<TaskModel> tasks = [];
+    private readonly List<ProjectModel> projects = [];
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    private string searchTerm = string.Empty;
+    private string selectedProjectId = string.Empty;
+    private string selectedStatus = string.Empty;
+    private string selectedPriority = string.Empty;
+    private string sortBy = "createdDate";
+    private string sortOrder = "desc";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var projectsResult = await ProjectService.GetProjectsAsync();
+        if (projectsResult.IsSuccess && projectsResult.Data is not null)
+        {
+            projects.AddRange(projectsResult.Data);
+        }
+
+        await LoadTasksAsync();
+    }
+
+    private async Task LoadTasksAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var filter = new TaskFilterModel
+            {
+                Search = searchTerm,
+                ProjectId = int.TryParse(selectedProjectId, out var pid) ? pid : null,
+                Status = Enum.TryParse<TaskItemStatus>(selectedStatus, out var st) ? st : null,
+                Priority = Enum.TryParse<TaskPriority>(selectedPriority, out var pr) ? pr : null,
+                SortBy = sortBy,
+                SortOrder = sortOrder
+            };
+
+            var result = await TaskService.GetTasksAsync(filter);
+            tasks.Clear();
+
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to load tasks.";
+                return;
+            }
+
+            tasks.AddRange(result.Data);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ResetFiltersAsync()
+    {
+        searchTerm = string.Empty;
+        selectedProjectId = string.Empty;
+        selectedStatus = string.Empty;
+        selectedPriority = string.Empty;
+        sortBy = "createdDate";
+        sortOrder = "desc";
+        await LoadTasksAsync();
+    }
+}
