@@ -1,0 +1,16 @@
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\bin\Debug\net10.0\ProjectTaskManagement.Services.deps.json
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\bin\Debug\net10.0\ProjectTaskManagement.Services.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\bin\Debug\net10.0\ProjectTaskManagement.Services.pdb
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\bin\Debug\net10.0\ProjectTaskManagement.Core.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\bin\Debug\net10.0\ProjectTaskManagement.Core.pdb
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\ProjectTaskManagement.Services.csproj.AssemblyReference.cache
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\ProjectTaskManagement.Services.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\ProjectTaskManagement.Services.AssemblyInfoInputs.cache
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\ProjectTaskManagement.Services.AssemblyInfo.cs
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\ProjectTaskManagement.Services.csproj.CoreCompileInputs.cache
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\ProjectTaskManagement.Services.sourcelink.json
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\ProjectT.284DE092.Up2Date
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\ProjectTaskManagement.Services.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\refint\ProjectTaskManagement.Services.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\ProjectTaskManagement.Services.pdb
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Services\obj\Debug\net10.0\ref\ProjectTaskManagement.Services.dll

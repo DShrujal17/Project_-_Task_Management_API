@@ -1,0 +1,13 @@
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\bin\Debug\net10.0\ProjectTaskManagement.Core.deps.json
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\bin\Debug\net10.0\ProjectTaskManagement.Core.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\bin\Debug\net10.0\ProjectTaskManagement.Core.pdb
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\obj\Debug\net10.0\ProjectTaskManagement.Core.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\obj\Debug\net10.0\ProjectTaskManagement.Core.AssemblyInfoInputs.cache
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\obj\Debug\net10.0\ProjectTaskManagement.Core.AssemblyInfo.cs
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\obj\Debug\net10.0\ProjectTaskManagement.Core.csproj.CoreCompileInputs.cache
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\obj\Debug\net10.0\ProjectTaskManagement.Core.sourcelink.json
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\obj\Debug\net10.0\ProjectTaskManagement.Core.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\obj\Debug\net10.0\refint\ProjectTaskManagement.Core.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\obj\Debug\net10.0\ProjectTaskManagement.Core.pdb
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\obj\Debug\net10.0\ref\ProjectTaskManagement.Core.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Core\obj\Debug\net10.0\ProjectT.37842267.Up2Date

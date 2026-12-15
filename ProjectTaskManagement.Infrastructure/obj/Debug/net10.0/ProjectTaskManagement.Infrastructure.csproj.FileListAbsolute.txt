@@ -1,0 +1,16 @@
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\bin\Debug\net10.0\ProjectTaskManagement.Infrastructure.deps.json
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\bin\Debug\net10.0\ProjectTaskManagement.Infrastructure.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\bin\Debug\net10.0\ProjectTaskManagement.Infrastructure.pdb
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\bin\Debug\net10.0\ProjectTaskManagement.Core.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\bin\Debug\net10.0\ProjectTaskManagement.Core.pdb
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\ProjectTaskManagement.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\ProjectTaskManagement.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\ProjectTaskManagement.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\ProjectTaskManagement.Infrastructure.AssemblyInfo.cs
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\ProjectTaskManagement.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\ProjectTaskManagement.Infrastructure.sourcelink.json
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\ProjectT.97E654FA.Up2Date
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\ProjectTaskManagement.Infrastructure.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\refint\ProjectTaskManagement.Infrastructure.dll
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\ProjectTaskManagement.Infrastructure.pdb
+C:\Users\ct\Documents\1.NSR\Project_Task_Management_API\ProjectTaskManagement.Infrastructure\obj\Debug\net10.0\ref\ProjectTaskManagement.Infrastructure.dll
