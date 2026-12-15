@@ -1,17 +1,13 @@
 @inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
+<div class="oat-canvas">
+    <div class="layout-shell">
         <NavMenu />
-    </div>
 
-    <main>
-        <div class="top-row px-4 d-flex align-items-center justify-content-between">
-            <span class="fw-semibold text-secondary">Project &amp; Task Management System</span>
-        </div>
-
-        <article class="content px-4 py-3">
+        <main class="main-stage">
             @Body
-        </article>
-    </main>
+        </main>
+
+        <SiteFooter />
+    </div>
 </div>

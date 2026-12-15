@@ -1,29 +1,55 @@
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">TaskFlow</a>
-        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-    </div>
-</div>
+<header class="forest-navbar-wrap">
+    <nav class="container forest-navbar" aria-label="Primary navigation">
+        <div class="d-flex align-items-center justify-content-between w-100">
+            <a class="brand-lockup" href="">
+                <span class="brand-mark" aria-hidden="true">
+                    <span class="brand-mark-accent"></span>
+                </span>
+                <span class="brand-name">TaskFlow</span>
+            </a>
 
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
+            <button type="button"
+                    class="nav-toggle-btn d-lg-none"
+                    aria-label="Toggle navigation"
+                    aria-expanded="@(!collapseNavMenu)"
+                    @onclick="ToggleNavMenu">
+                <span class="toggle-line"></span>
+                <span class="toggle-line"></span>
+                <span class="toggle-line"></span>
+            </button>
+
+            <div class="d-none d-lg-flex align-items-center gap-1">
+                <a class="forest-nav-link" href="">Home</a>
+                <a class="forest-nav-link" href="/#what-is-it">About</a>
+                <a class="forest-nav-link" href="/#advantages">Advantages</a>
+                <a class="forest-nav-link" href="/#how-it-works">How It Works</a>
+                <a class="btn-nav-login ms-2" href="login">Login</a>
+            </div>
         </div>
+
+        @if (!collapseNavMenu)
+        {
+            <div class="mobile-nav-drawer d-lg-none mt-3 pt-3" @onclick="CloseNavMenu">
+                <a class="mobile-nav-link" href="">Home</a>
+                <a class="mobile-nav-link" href="/#what-is-it">About</a>
+                <a class="mobile-nav-link" href="/#advantages">Advantages</a>
+                <a class="mobile-nav-link" href="/#how-it-works">How It Works</a>
+                <a class="btn-tomato-accent w-100 mt-2" href="login">Login</a>
+            </div>
+        }
     </nav>
-</div>
+</header>
 
 @code {
     private bool collapseNavMenu = true;
 
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
-
     private void ToggleNavMenu()
     {
         collapseNavMenu = !collapseNavMenu;
+    }
+
+    private void CloseNavMenu()
+    {
+        collapseNavMenu = true;
     }
 }

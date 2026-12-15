@@ -33,6 +33,46 @@ build_property.EnableCodeStyleSeverity =
 build_metadata.AdditionalFiles.TargetPath = QXBwLnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Landing/AdvantagesSection.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYW5kaW5nXEFkdmFudGFnZXNTZWN0aW9uLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Landing/CtaSection.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYW5kaW5nXEN0YVNlY3Rpb24ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Landing/HeroSection.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYW5kaW5nXEhlcm9TZWN0aW9uLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Landing/HeroWorkspaceIllustration.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYW5kaW5nXEhlcm9Xb3Jrc3BhY2VJbGx1c3RyYXRpb24ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Landing/HowItWorksSection.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYW5kaW5nXEhvd0l0V29ya3NTZWN0aW9uLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Landing/ProblemsSection.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYW5kaW5nXFByb2JsZW1zU2VjdGlvbi5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Landing/RolesSection.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYW5kaW5nXFJvbGVzU2VjdGlvbi5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Landing/SiteFooter.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYW5kaW5nXFNpdGVGb290ZXIucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Landing/WhatIsSection.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYW5kaW5nXFdoYXRJc1NlY3Rpb24ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/Landing/WhyChooseSection.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMYW5kaW5nXFdoeUNob29zZVNlY3Rpb24ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
 [C:/Users/ct/Documents/1.NSR/Project_Task_Management_API/ProjectTaskManagement.Client/Components/LoadingSpinner.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xMb2FkaW5nU3Bpbm5lci5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 

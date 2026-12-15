@@ -20,3 +20,9 @@ C:\Users\ct\.gemini\antigravity\brain\55c2b031-5e54-49ca-ac30-fd38152b5a72\scrat
 C:\Users\ct\.gemini\antigravity\brain\55c2b031-5e54-49ca-ac30-fd38152b5a72\scratch\build-check2\ProjectTaskManagement.Infrastructure.deps.json
 C:\Users\ct\.gemini\antigravity\brain\55c2b031-5e54-49ca-ac30-fd38152b5a72\scratch\build-check2\ProjectTaskManagement.Infrastructure.dll
 C:\Users\ct\.gemini\antigravity\brain\55c2b031-5e54-49ca-ac30-fd38152b5a72\scratch\build-check2\ProjectTaskManagement.Infrastructure.pdb
+C:\Users\ct\.gemini\antigravity\brain\55c2b031-5e54-49ca-ac30-fd38152b5a72\scratch\build-check3\ProjectTaskManagement.Infrastructure.deps.json
+C:\Users\ct\.gemini\antigravity\brain\55c2b031-5e54-49ca-ac30-fd38152b5a72\scratch\build-check3\ProjectTaskManagement.Infrastructure.dll
+C:\Users\ct\.gemini\antigravity\brain\55c2b031-5e54-49ca-ac30-fd38152b5a72\scratch\build-check3\ProjectTaskManagement.Infrastructure.pdb
+C:\Users\ct\.gemini\antigravity\brain\55c2b031-5e54-49ca-ac30-fd38152b5a72\scratch\build-check4\ProjectTaskManagement.Infrastructure.deps.json
+C:\Users\ct\.gemini\antigravity\brain\55c2b031-5e54-49ca-ac30-fd38152b5a72\scratch\build-check4\ProjectTaskManagement.Infrastructure.dll
+C:\Users\ct\.gemini\antigravity\brain\55c2b031-5e54-49ca-ac30-fd38152b5a72\scratch\build-check4\ProjectTaskManagement.Infrastructure.pdb
