@@ -1,12 +1,13 @@
-@page "/manager/team"
-@layout ManagerLayout
-@attribute [Authorize(Roles = "Manager")]
+@page "/team"
+@layout WorkspaceLayout
+@attribute [Authorize(Roles = "Admin,Manager")]
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
 @inject IProjectService ProjectService
+@inject IUserService UserService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>Team Members - Manager - TaskFlow</PageTitle>
+<PageTitle>Team Members - TaskFlow</PageTitle>
 
 <div class="d-flex flex-column gap-4">
     <section class="admin-glass-card p-3 p-md-4">
@@ -16,9 +17,11 @@
                     <span class="tomato-dot"></span>
                     <span>Team Coordination</span>
                 </div>
-                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">Team Members</h1>
+                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">Project Team Members</h1>
                 <p class="small mb-0" style="color: var(--text-muted);">
-                    Add employees to projects you manage and oversee memberships across your authorized projects.
+                    @(isAdmin
+                        ? "Assign and manage project team memberships across all projects."
+                        : "Add employees to projects you own and oversee memberships across your authorized projects.")
                 </p>
             </div>
             <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadTeamAsync" disabled="@isLoading">
@@ -32,12 +35,12 @@
 
     <!-- Add Member Panel -->
     <section class="admin-glass-card p-3 p-md-4">
-        <h2 class="h6 fw-bold mb-3" style="color: var(--forest-green);">Add Member to an Owned Project</h2>
+        <h2 class="h6 fw-bold mb-3" style="color: var(--forest-green);">Add Member to a Project</h2>
 
-        @if (OwnedProjects.Count == 0)
+        @if (ManageableProjects.Count == 0)
         {
             <div class="small" style="color: var(--text-muted);">
-                Create or own a project first before adding team members.
+                @(isAdmin ? "Create a project first before assigning team members." : "Create or own a project first before adding team members.")
             </div>
         }
         else
@@ -46,38 +49,43 @@
                 <div class="col-12 col-md-4">
                     <label for="team-target-project" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Project</label>
                     <select id="team-target-project" class="admin-filter-select w-100" @bind="addProjectId" disabled="@isBusy">
-                        <option value="0">Select owned project...</option>
-                        @foreach (var project in OwnedProjects)
+                        <option value="0">Select project...</option>
+                        @foreach (var project in ManageableProjects)
                         {
                             <option value="@project.Id">@project.Name</option>
                         }
                     </select>
                 </div>
 
-                @if (EligibleColleaguesForSelectedProject.Count > 0)
+                @if (isAdmin || EligibleUsersForSelectedProject.Count > 0)
                 {
-                    <div class="col-12 col-md-4">
-                        <label for="team-known-user" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Known Colleague</label>
+                    <div class="@(isAdmin ? "col-12 col-md-6" : "col-12 col-md-4")">
+                        <label for="team-known-user" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">
+                            @(isAdmin ? "Select Active User" : "Known Colleague")
+                        </label>
                         <select id="team-known-user" class="admin-filter-select w-100" @bind="addSelectedUserId" disabled="@(isBusy || addProjectId <= 0)">
-                            <option value="0">Select colleague or enter ID...</option>
-                            @foreach (var user in EligibleColleaguesForSelectedProject)
+                            <option value="0">@(isAdmin ? "Choose user..." : "Select colleague or enter ID...")</option>
+                            @foreach (var user in EligibleUsersForSelectedProject)
                             {
-                                <option value="@user.Id">@user.FullName (@user.Role) — #@user.Id</option>
+                                <option value="@user.Id">@user.FullName (@user.Role) — @user.Email</option>
                             }
                         </select>
                     </div>
                 }
 
-                <div class="col-12 col-md-2">
-                    <label for="team-user-id" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Or User ID</label>
-                    <input id="team-user-id"
-                           type="number"
-                           min="1"
-                           class="admin-filter-input w-100"
-                           placeholder="e.g. 4"
-                           @bind="addManualUserId"
-                           disabled="@(isBusy || addProjectId <= 0)" />
-                </div>
+                @if (!isAdmin)
+                {
+                    <div class="col-12 col-md-2">
+                        <label for="team-user-id" class="form-label small fw-semibold mb-1" style="color: var(--forest-green);">Or User ID</label>
+                        <input id="team-user-id"
+                               type="number"
+                               min="1"
+                               class="admin-filter-input w-100"
+                               placeholder="e.g. 4"
+                               @bind="addManualUserId"
+                               disabled="@(isBusy || addProjectId <= 0)" />
+                    </div>
+                }
 
                 <div class="col-12 col-md-2">
                     <button type="button"
@@ -102,7 +110,7 @@
                    @bind:event="oninput" />
 
             <select class="admin-filter-select" @bind="projectFilterId">
-                <option value="">All Authorized Projects</option>
+                <option value="">All Accessible Projects</option>
                 @foreach (var project in projects)
                 {
                     <option value="@project.Id">@project.Name</option>
@@ -117,7 +125,7 @@
         else if (FilteredMemberships.Count == 0)
         {
             <div class="admin-empty-state">
-                @(memberships.Count == 0 ? "No members are currently assigned to your authorized projects." : "No team members match your filters.")
+                @(memberships.Count == 0 ? "No project memberships found." : "No team members match your filters.")
             </div>
         }
         else
@@ -137,7 +145,6 @@
                     <tbody>
                         @foreach (var row in FilteredMemberships)
                         {
-                            var canRemove = row.IsOwnedProject;
                             <tr>
                                 <td class="small" style="color: var(--text-muted);">#@row.Member.UserId</td>
                                 <td>
@@ -145,14 +152,18 @@
                                     <div class="small" style="color: var(--text-muted);">@row.Member.Email</div>
                                 </td>
                                 <td>
-                                    <span class="status-pill @AdminFormatters.GetRoleBadgeClass(row.Member.Role)">@row.Member.Role</span>
+                                    <span class="status-pill @WorkspaceFormatters.GetRoleBadgeClass(row.Member.Role)">@row.Member.Role</span>
                                 </td>
-                                <td class="small fw-semibold" style="color: var(--forest-green);">@row.ProjectName</td>
+                                <td class="small fw-semibold">
+                                    <a href="@($"projects/{row.Member.ProjectId}")" style="color: var(--forest-green);">
+                                        @row.ProjectName
+                                    </a>
+                                </td>
                                 <td class="small" style="color: var(--text-muted); white-space: nowrap;">
                                     @row.Member.JoinedAt.ToLocalTime().ToString("MMM dd, yyyy")
                                 </td>
                                 <td class="text-end">
-                                    @if (canRemove)
+                                    @if (row.CanManage)
                                     {
                                         @if (confirmRemoveKey == row.Key)
                                         {
@@ -187,13 +198,14 @@
 </div>
 
 @code {
-    private sealed record MembershipRow(string Key, ProjectMemberModel Member, string ProjectName, bool IsOwnedProject);
+    private sealed record MembershipRow(string Key, ProjectMemberModel Member, string ProjectName, bool CanManage);
 
     private readonly List<ProjectModel> projects = [];
     private readonly List<MembershipRow> memberships = [];
-    private readonly List<UserProfileModel> knownUsers = [];
+    private readonly List<UserProfileModel> candidateUsers = [];
 
-    private int currentManagerId;
+    private int currentUserId;
+    private bool isAdmin;
     private bool isLoading = true;
     private bool isBusy;
     private string? errorMessage;
@@ -207,19 +219,20 @@
     private int? addManualUserId;
     private string? confirmRemoveKey;
 
-    private IReadOnlyList<ProjectModel> OwnedProjects =>
-        projects.Where(p => p.CreatedById == currentManagerId).ToList();
+    private IReadOnlyList<ProjectModel> ManageableProjects =>
+        isAdmin ? projects : projects.Where(p => p.CreatedById == currentUserId).ToList();
 
     private int EffectiveAddUserId =>
-        addManualUserId is > 0 ? addManualUserId.Value : addSelectedUserId;
+        !isAdmin && addManualUserId is > 0 ? addManualUserId.Value : addSelectedUserId;
 
-    private IReadOnlyList<UserProfileModel> EligibleColleaguesForSelectedProject
+    private IReadOnlyList<UserProfileModel> EligibleUsersForSelectedProject
     {
         get
         {
+            var activeCandidates = candidateUsers.Where(u => u.IsActive);
             if (addProjectId <= 0)
             {
-                return knownUsers;
+                return activeCandidates.ToList();
             }
 
             var existingIds = memberships
@@ -227,7 +240,7 @@
                 .Select(m => m.Member.UserId)
                 .ToHashSet();
 
-            return knownUsers.Where(u => !existingIds.Contains(u.Id)).ToList();
+            return activeCandidates.Where(u => !existingIds.Contains(u.Id)).ToList();
         }
     }
 
@@ -243,7 +256,8 @@
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out currentManagerId);
+        int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out currentUserId);
+        isAdmin = authState.User.IsInRole(nameof(UserRole.Admin));
 
         await LoadTeamAsync();
     }
@@ -256,27 +270,44 @@
 
         try
         {
-            var projectsResult = await ProjectService.GetProjectsAsync();
+            var projectsTask = ProjectService.GetProjectsAsync();
+            var usersTask = isAdmin ? UserService.GetAllUsersAsync() : null;
+
+            if (usersTask is not null)
+            {
+                await Task.WhenAll(projectsTask, usersTask);
+            }
+            else
+            {
+                await projectsTask;
+            }
+
             projects.Clear();
             memberships.Clear();
-            knownUsers.Clear();
+            candidateUsers.Clear();
 
+            var projectsResult = projectsTask.Result;
             if (!projectsResult.IsSuccess || projectsResult.Data is null)
             {
-                errorMessage = projectsResult.ErrorMessage ?? "Unable to load authorized projects.";
+                errorMessage = projectsResult.ErrorMessage ?? "Unable to load projects.";
                 return;
             }
 
             projects.AddRange(projectsResult.Data);
-            if (addProjectId == 0 && OwnedProjects.Count == 1)
+            if (addProjectId == 0 && ManageableProjects.Count == 1)
             {
-                addProjectId = OwnedProjects[0].Id;
+                addProjectId = ManageableProjects[0].Id;
+            }
+
+            if (usersTask is not null && usersTask.Result.IsSuccess && usersTask.Result.Data is not null)
+            {
+                candidateUsers.AddRange(usersTask.Result.Data.OrderBy(u => u.Role == UserRole.Admin).ThenBy(u => u.FullName));
             }
 
             var memberTasks = projects.Select(async p => (Project: p, Result: await ProjectService.GetProjectMembersAsync(p.Id))).ToList();
             var memberResults = await Task.WhenAll(memberTasks);
 
-            var usersById = new Dictionary<int, UserProfileModel>();
+            var discoveredUsers = new Dictionary<int, UserProfileModel>();
             foreach (var (project, result) in memberResults)
             {
                 if (!result.IsSuccess || result.Data is null)
@@ -285,14 +316,14 @@
                     continue;
                 }
 
-                var owned = project.CreatedById == currentManagerId;
+                var canManage = isAdmin || project.CreatedById == currentUserId;
                 foreach (var member in result.Data)
                 {
-                    memberships.Add(new MembershipRow($"{project.Id}:{member.UserId}", member, project.Name, owned));
+                    memberships.Add(new MembershipRow($"{project.Id}:{member.UserId}", member, project.Name, canManage));
 
-                    if (!usersById.ContainsKey(member.UserId))
+                    if (!isAdmin && !discoveredUsers.ContainsKey(member.UserId))
                     {
-                        usersById[member.UserId] = new UserProfileModel
+                        discoveredUsers[member.UserId] = new UserProfileModel
                         {
                             Id = member.UserId,
                             FullName = member.FullName,
@@ -304,7 +335,10 @@
                 }
             }
 
-            knownUsers.AddRange(usersById.Values.OrderBy(u => u.FullName));
+            if (!isAdmin)
+            {
+                candidateUsers.AddRange(discoveredUsers.Values.OrderBy(u => u.FullName));
+            }
         }
         finally
         {

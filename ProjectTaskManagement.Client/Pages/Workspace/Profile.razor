@@ -1,11 +1,12 @@
-@page "/employee/profile"
-@layout EmployeeLayout
-@attribute [Authorize(Roles = "Employee")]
+@page "/profile"
+@layout WorkspaceLayout
+@attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
 @inject IAuthService AuthService
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
 
-<PageTitle>Profile - Employee - TaskFlow</PageTitle>
+<PageTitle>My Profile - TaskFlow</PageTitle>
 
 <div class="d-flex flex-column gap-4">
     <section class="admin-glass-card p-3 p-md-4">
@@ -13,7 +14,7 @@
             <div>
                 <div class="oat-pill mb-2">
                     <span class="tomato-dot"></span>
-                    <span>Employee Account</span>
+                    <span>Account Settings</span>
                 </div>
                 <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">My Profile</h1>
                 <p class="small mb-0" style="color: var(--text-muted);">
@@ -38,14 +39,13 @@
     else if (profile is not null)
     {
         <div class="row g-4 align-items-stretch">
-            <!-- Account Overview Card -->
             <div class="col-lg-5 d-flex">
                 <section class="admin-glass-card p-4 w-100 d-flex flex-column justify-content-between">
                     <div>
                         <div class="d-flex align-items-center gap-3 pb-3 mb-3" style="border-bottom: 1px solid rgba(35, 75, 56, 0.12);">
                             <div class="d-inline-flex align-items-center justify-content-center rounded-4 fw-bold flex-shrink-0"
                                  style="width: 56px; height: 56px; background: var(--forest-green); color: var(--oat-milk); font-size: 1.15rem; box-shadow: 0 10px 20px rgba(35, 75, 56, 0.18);">
-                                @GetInitials(profile.FullName)
+                                @WorkspaceFormatters.GetInitials(profile.FullName)
                             </div>
                             <div style="min-width: 0;">
                                 <h2 class="h5 fw-bold mb-1 text-truncate" style="color: var(--forest-green);">@profile.FullName</h2>
@@ -60,7 +60,7 @@
                             </div>
                             <div class="col-6">
                                 <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Role</div>
-                                <span class="status-pill badge-oat">@profile.Role</span>
+                                <span class="status-pill @WorkspaceFormatters.GetRoleBadgeClass(profile.Role)">@profile.Role</span>
                             </div>
                             <div class="col-6">
                                 <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Account Status</div>
@@ -83,7 +83,7 @@
 
                     <div class="d-flex flex-wrap gap-2 pt-3" style="border-top: 1px solid rgba(35, 75, 56, 0.12);">
                         <a class="btn-forest py-2 px-3" href="change-password">Change Password</a>
-                        <a class="btn-oat-outline py-2 px-3" href="employee/dashboard">Dashboard</a>
+                        <a class="btn-oat-outline py-2 px-3" href="@dashboardRoute">Dashboard</a>
                         <button type="button" class="btn-action-danger py-2 px-3" @onclick="HandleLogoutAsync" disabled="@isSaving">
                             Logout
                         </button>
@@ -91,7 +91,6 @@
                 </section>
             </div>
 
-            <!-- Edit Profile Form Card -->
             <div class="col-lg-7 d-flex">
                 <section class="admin-glass-card p-4 w-100">
                     <div class="oat-pill mb-2">
@@ -100,17 +99,17 @@
                     </div>
                     <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">Update Profile Information</h2>
                     <p class="small mb-4" style="color: var(--text-muted);">
-                        Keep your display name and email address up to date. Your role and permissions remain managed by your Administrator.
+                        Keep your display name and email address up to date. Role and account permissions remain enforced on the server.
                     </p>
 
                     <EditForm Model="@editModel" OnValidSubmit="HandleUpdateProfileAsync">
                         <DataAnnotationsValidator />
 
                         <div class="mb-3">
-                            <label for="emp-profile-name" class="form-label small fw-semibold" style="color: var(--forest-green);">
+                            <label for="profile-name" class="form-label small fw-semibold" style="color: var(--forest-green);">
                                 Full Name
                             </label>
-                            <InputText id="emp-profile-name"
+                            <InputText id="profile-name"
                                        @bind-Value="editModel.FullName"
                                        class="form-control admin-filter-input w-100"
                                        placeholder="Enter your full name"
@@ -119,10 +118,10 @@
                         </div>
 
                         <div class="mb-3">
-                            <label for="emp-profile-email" class="form-label small fw-semibold" style="color: var(--forest-green);">
+                            <label for="profile-email" class="form-label small fw-semibold" style="color: var(--forest-green);">
                                 Email Address
                             </label>
-                            <InputText id="emp-profile-email"
+                            <InputText id="profile-email"
                                        @bind-Value="editModel.Email"
                                        class="form-control admin-filter-input w-100"
                                        type="email"
@@ -131,7 +130,6 @@
                             <ValidationMessage For="@(() => editModel.Email)" class="text-danger small mt-1 d-block" />
                         </div>
 
-                        <!-- Read-only security fields -->
                         <div class="row g-3 mb-4">
                             <div class="col-sm-6">
                                 <div class="p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
@@ -142,7 +140,7 @@
                             <div class="col-sm-6">
                                 <div class="p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
                                     <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Access Status (Read-only)</div>
-                                    <div class="fw-semibold small" style="color: var(--forest-green);">@(profile.IsActive ? "Active Employee Access" : "Inactive")</div>
+                                    <div class="fw-semibold small" style="color: var(--forest-green);">@(profile.IsActive ? "Active Access" : "Inactive")</div>
                                 </div>
                             </div>
                         </div>
@@ -173,6 +171,7 @@
 @code {
     private UserProfileModel? profile;
     private UpdateProfileModel editModel = new();
+    private string dashboardRoute = "";
     private bool isLoading = true;
     private bool isSaving;
     private string? errorMessage;
@@ -180,6 +179,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        dashboardRoute = WorkspaceFormatters.GetDashboardRoute(authState.User);
         await LoadProfileAsync();
     }
 
@@ -254,22 +255,6 @@
             FullName = source.FullName,
             Email = source.Email
         };
-    }
-
-    private static string GetInitials(string fullName)
-    {
-        if (string.IsNullOrWhiteSpace(fullName))
-        {
-            return "U";
-        }
-
-        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 1)
-        {
-            return char.ToUpperInvariant(parts[0][0]).ToString();
-        }
-
-        return $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
     }
 
     private async Task HandleLogoutAsync()

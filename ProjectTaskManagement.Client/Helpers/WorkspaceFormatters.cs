@@ -1,8 +1,9 @@
+using System.Security.Claims;
 using ProjectTaskManagement.Client.Models;
 
 namespace ProjectTaskManagement.Client.Helpers;
 
-public static class AdminFormatters
+public static class WorkspaceFormatters
 {
     public static string GetRoleBadgeClass(UserRole role) => role switch
     {
@@ -65,4 +66,40 @@ public static class AdminFormatters
         TaskItemStatus.Completed => [TaskItemStatus.Completed],
         _ => [current]
     };
+
+    public static string GetDashboardRoute(ClaimsPrincipal user)
+    {
+        if (user.IsInRole(nameof(UserRole.Admin)))
+        {
+            return "admin/dashboard";
+        }
+
+        if (user.IsInRole(nameof(UserRole.Manager)))
+        {
+            return "manager/dashboard";
+        }
+
+        if (user.IsInRole(nameof(UserRole.Employee)))
+        {
+            return "employee/dashboard";
+        }
+
+        return "";
+    }
+
+    public static string GetInitials(string fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            return "U";
+        }
+
+        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1)
+        {
+            return char.ToUpperInvariant(parts[0][0]).ToString();
+        }
+
+        return $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
+    }
 }

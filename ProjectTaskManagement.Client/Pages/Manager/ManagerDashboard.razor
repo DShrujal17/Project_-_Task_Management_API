@@ -1,6 +1,6 @@
 @page "/manager"
 @page "/manager/dashboard"
-@layout ManagerLayout
+@layout WorkspaceLayout
 @attribute [Authorize(Roles = "Manager")]
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
@@ -147,7 +147,7 @@
                     <button type="button" class="btn-forest py-2 px-3" @onclick="OpenCreateProjectModal">
                         + Add Project
                     </button>
-                    <a href="manager/projects" class="btn-oat-outline py-2 px-3">My Projects</a>
+                    <a href="projects" class="btn-oat-outline py-2 px-3">My Projects</a>
                 </div>
             </div>
 
@@ -212,7 +212,7 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="status-pill @AdminFormatters.GetProjectStatusBadgeClass(project.Status)">@project.Status</span>
+                                        <span class="status-pill @WorkspaceFormatters.GetProjectStatusBadgeClass(project.Status)">@project.Status</span>
                                     </td>
                                     <td class="text-end">
                                         @if (owned)
@@ -258,7 +258,7 @@
                     <h2 class="h5 fw-bold mb-1" style="color: var(--forest-green);">Assigned Team Members</h2>
                     <div class="small" style="color: var(--text-muted);">Team members active across your authorized projects.</div>
                 </div>
-                <a href="manager/team" class="btn-oat-outline py-2 px-3">Manage Team Members</a>
+                <a href="team" class="btn-oat-outline py-2 px-3">Manage Team Members</a>
             </div>
 
             @if (distinctMembers.Count == 0)
@@ -289,7 +289,7 @@
                                         <div class="small" style="color: var(--text-muted);">@entry.User.Email</div>
                                     </td>
                                     <td>
-                                        <span class="status-pill @AdminFormatters.GetRoleBadgeClass(entry.User.Role)">@entry.User.Role</span>
+                                        <span class="status-pill @WorkspaceFormatters.GetRoleBadgeClass(entry.User.Role)">@entry.User.Role</span>
                                     </td>
                                     <td class="small" style="color: var(--text-body);">
                                         @string.Join(", ", entry.ProjectNames)
@@ -313,7 +313,7 @@
                     <button type="button" class="btn-forest py-2 px-3" @onclick="OpenCreateTaskModal" disabled="@(OwnedProjects.Count == 0)">
                         + Add Task
                     </button>
-                    <a href="manager/tasks" class="btn-oat-outline py-2 px-3">View All Tasks</a>
+                    <a href="tasks" class="btn-oat-outline py-2 px-3">View All Tasks</a>
                 </div>
             </div>
 
@@ -367,18 +367,18 @@
                                         }
                                     </td>
                                     <td>
-                                        <span class="status-pill @AdminFormatters.GetPriorityBadgeClass(task.Priority)">@task.Priority</span>
+                                        <span class="status-pill @WorkspaceFormatters.GetPriorityBadgeClass(task.Priority)">@task.Priority</span>
                                     </td>
                                     <td>
-                                        <span class="status-pill @AdminFormatters.GetTaskStatusBadgeClass(task.Status)">
-                                            @AdminFormatters.GetTaskStatusLabel(task.Status)
+                                        <span class="status-pill @WorkspaceFormatters.GetTaskStatusBadgeClass(task.Status)">
+                                            @WorkspaceFormatters.GetTaskStatusLabel(task.Status)
                                         </span>
                                     </td>
                                     <td class="small" style="white-space: nowrap;">
                                         @if (task.DueDate.HasValue)
                                         {
                                             <span>@task.DueDate.Value.ToString("MMM dd, yyyy")</span>
-                                            @if (AdminFormatters.IsOverdue(task))
+                                            @if (WorkspaceFormatters.IsOverdue(task))
                                             {
                                                 <span class="status-pill badge-tomato ms-1">Overdue</span>
                                             }

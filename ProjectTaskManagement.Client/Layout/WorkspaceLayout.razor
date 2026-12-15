@@ -1,0 +1,77 @@
+@inherits LayoutComponentBase
+@using System.Security.Claims
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<DashboardShell ConsoleTitle="@consoleTitle"
+                MobileTag="@mobileTag"
+                BrandHref="@brandHref"
+                FallbackRoleLabel="@fallbackRole"
+                NavItems="@navItems">
+    @Body
+</DashboardShell>
+
+@code {
+    private static readonly IReadOnlyList<DashboardNavItem> AdminNavItems =
+    [
+        new("admin/dashboard", "Dashboard", "dashboard", MatchAll: true, RootAlias: "admin"),
+        new("admin/users", "Users", "users"),
+        new("projects", "Projects", "projects"),
+        new("team", "Team Members", "users"),
+        new("tasks", "Tasks", "tasks"),
+        new("profile", "Profile", "profile")
+    ];
+
+    private static readonly IReadOnlyList<DashboardNavItem> ManagerNavItems =
+    [
+        new("manager/dashboard", "Dashboard", "dashboard", MatchAll: true, RootAlias: "manager"),
+        new("projects", "Projects", "projects"),
+        new("team", "Team Members", "users"),
+        new("tasks", "Tasks", "tasks"),
+        new("profile", "Profile", "profile")
+    ];
+
+    private static readonly IReadOnlyList<DashboardNavItem> EmployeeNavItems =
+    [
+        new("employee/dashboard", "Dashboard", "dashboard", MatchAll: true, RootAlias: "employee"),
+        new("projects", "My Projects", "projects"),
+        new("tasks", "My Tasks", "tasks"),
+        new("profile", "Profile", "profile")
+    ];
+
+    private string consoleTitle = "Workspace";
+    private string mobileTag = "Workspace";
+    private string brandHref = "";
+    private string fallbackRole = "Member";
+    private IReadOnlyList<DashboardNavItem> navItems = EmployeeNavItems;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.IsInRole(nameof(UserRole.Admin)))
+        {
+            consoleTitle = "Admin Console";
+            mobileTag = "Admin";
+            brandHref = "admin/dashboard";
+            fallbackRole = "Admin";
+            navItems = AdminNavItems;
+        }
+        else if (user.IsInRole(nameof(UserRole.Manager)))
+        {
+            consoleTitle = "Manager Console";
+            mobileTag = "Manager";
+            brandHref = "manager/dashboard";
+            fallbackRole = "Manager";
+            navItems = ManagerNavItems;
+        }
+        else
+        {
+            consoleTitle = "Employee Console";
+            mobileTag = "Employee";
+            brandHref = "employee/dashboard";
+            fallbackRole = "Employee";
+            navItems = EmployeeNavItems;
+        }
+    }
+}

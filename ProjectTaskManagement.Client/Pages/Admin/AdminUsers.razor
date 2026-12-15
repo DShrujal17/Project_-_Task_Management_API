@@ -1,5 +1,5 @@
 @page "/admin/users"
-@layout AdminLayout
+@layout WorkspaceLayout
 @attribute [Authorize(Roles = "Admin")]
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
@@ -113,7 +113,7 @@
                                 <td class="fw-semibold">@user.FullName</td>
                                 <td class="small">@user.Email</td>
                                 <td>
-                                    <span class="status-pill @AdminFormatters.GetRoleBadgeClass(user.Role)">@user.Role</span>
+                                    <span class="status-pill @WorkspaceFormatters.GetRoleBadgeClass(user.Role)">@user.Role</span>
                                 </td>
                                 <td>
                                     <span class="status-pill @(user.IsActive ? "badge-forest-soft" : "badge-tomato-soft")">

@@ -6,6 +6,7 @@ public interface ITaskService
 {
     Task<ApiResult<IReadOnlyList<TaskModel>>> GetTasksAsync(TaskFilterModel? filter = null, CancellationToken cancellationToken = default);
     Task<ApiResult<IReadOnlyList<TaskModel>>> GetMyTasksAsync(TaskFilterModel? filter = null, CancellationToken cancellationToken = default);
+    Task<ApiResult<IReadOnlyList<TaskModel>>> GetTasksByProjectAsync(int projectId, TaskFilterModel? filter = null, CancellationToken cancellationToken = default);
     Task<ApiResult<TaskModel>> GetTaskByIdAsync(int taskId, CancellationToken cancellationToken = default);
     Task<ApiResult<TaskModel>> CreateTaskAsync(CreateTaskModel request, CancellationToken cancellationToken = default);
     Task<ApiResult<TaskModel>> UpdateTaskAsync(int id, UpdateTaskModel request, CancellationToken cancellationToken = default);
@@ -38,6 +39,15 @@ public class TaskService : ITaskService
         CancellationToken cancellationToken = default)
     {
         var uri = BuildQueryUri("api/tasks/my", filter);
+        return _apiClient.GetAsync<IReadOnlyList<TaskModel>>(uri, cancellationToken);
+    }
+
+    public Task<ApiResult<IReadOnlyList<TaskModel>>> GetTasksByProjectAsync(
+        int projectId,
+        TaskFilterModel? filter = null,
+        CancellationToken cancellationToken = default)
+    {
+        var uri = BuildQueryUri($"api/tasks/project/{projectId}", filter);
         return _apiClient.GetAsync<IReadOnlyList<TaskModel>>(uri, cancellationToken);
     }
 

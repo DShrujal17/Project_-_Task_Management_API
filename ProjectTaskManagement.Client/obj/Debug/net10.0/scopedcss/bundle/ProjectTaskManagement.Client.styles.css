@@ -614,6 +614,81 @@
     font-size: 0.94rem;
 }
 
+.admin-shell[b-5ybjwnsk1f]  .project-card {
+    padding: 1.45rem 1.5rem;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.admin-shell[b-5ybjwnsk1f]  .project-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(35, 75, 56, 0.22);
+    box-shadow:
+        0 22px 46px rgba(35, 75, 56, 0.11),
+        0 4px 12px rgba(35, 75, 56, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.admin-shell[b-5ybjwnsk1f]  .progress-percent-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.24rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(255, 99, 71, 0.12);
+    border: 1px solid rgba(255, 99, 71, 0.25);
+    color: #b4351e;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.admin-shell[b-5ybjwnsk1f]  .project-description {
+    color: var(--text-body);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.8em;
+}
+
+.admin-shell[b-5ybjwnsk1f]  .project-meta-box {
+    padding: 0.85rem 0.95rem;
+    border-radius: 15px;
+    background: rgba(245, 240, 230, 0.72);
+    border: 1px solid rgba(35, 75, 56, 0.12);
+}
+
+.admin-shell[b-5ybjwnsk1f]  .meta-label {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.12rem;
+}
+
+.admin-shell[b-5ybjwnsk1f]  .member-pill-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.58rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(35, 75, 56, 0.15);
+    color: var(--forest-green);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.admin-shell[b-5ybjwnsk1f]  .member-pill-more {
+    background: rgba(255, 99, 71, 0.1);
+    border-color: rgba(255, 99, 71, 0.24);
+    color: #b4351e;
+}
+
+.admin-shell[b-5ybjwnsk1f]  .project-card-footer {
+    border-top: 1px solid rgba(35, 75, 56, 0.11);
+}
+
 @keyframes adminFadeIn-b-5ybjwnsk1f {
     from {
         opacity: 0;
@@ -1170,81 +1245,6 @@
         padding: 1.4rem;
         border-radius: 20px;
     }
-}
-/* /Pages/Employee/EmployeeProjects.razor.rz.scp.css */
-.project-card[b-1m6cvav9qf] {
-    padding: 1.45rem 1.5rem;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
-}
-
-.project-card:hover[b-1m6cvav9qf] {
-    transform: translateY(-4px);
-    border-color: rgba(35, 75, 56, 0.22);
-    box-shadow:
-        0 22px 46px rgba(35, 75, 56, 0.11),
-        0 4px 12px rgba(35, 75, 56, 0.06),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-.progress-percent-badge[b-1m6cvav9qf] {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.24rem 0.65rem;
-    border-radius: 999px;
-    background: rgba(255, 99, 71, 0.12);
-    border: 1px solid rgba(255, 99, 71, 0.25);
-    color: #b4351e;
-    font-size: 0.76rem;
-    font-weight: 700;
-}
-
-.project-description[b-1m6cvav9qf] {
-    color: var(--text-body);
-    font-size: 0.9rem;
-    line-height: 1.55;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    min-height: 2.8em;
-}
-
-.project-meta-box[b-1m6cvav9qf] {
-    padding: 0.85rem 0.95rem;
-    border-radius: 15px;
-    background: rgba(245, 240, 230, 0.72);
-    border: 1px solid rgba(35, 75, 56, 0.12);
-}
-
-.meta-label[b-1m6cvav9qf] {
-    color: var(--text-muted);
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 0.12rem;
-}
-
-.member-pill-chip[b-1m6cvav9qf] {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.2rem 0.58rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.78);
-    border: 1px solid rgba(35, 75, 56, 0.15);
-    color: var(--forest-green);
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.member-pill-more[b-1m6cvav9qf] {
-    background: rgba(255, 99, 71, 0.1);
-    border-color: rgba(255, 99, 71, 0.24);
-    color: #b4351e;
-}
-
-.project-card-footer[b-1m6cvav9qf] {
-    border-top: 1px solid rgba(35, 75, 56, 0.11);
 }
 /* /Pages/Login.razor.rz.scp.css */
 .login-section[b-6e6sx9rcg4] {

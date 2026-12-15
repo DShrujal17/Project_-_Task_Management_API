@@ -1,0 +1,439 @@
+@page "/tasks/{TaskId:int}"
+@layout WorkspaceLayout
+@attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@inject ITaskService TaskService
+@inject IProjectService ProjectService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
+
+<PageTitle>@(task?.Title ?? "Task Details") - TaskFlow</PageTitle>
+
+<div class="d-flex flex-column gap-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <a href="tasks" class="btn-oat-outline py-2 px-3">← Back to Tasks</a>
+        @if (task is not null)
+        {
+            <a href="@($"projects/{task.ProjectId}")" class="btn-action-sm py-2 px-3">View Project: @task.ProjectName →</a>
+        }
+    </div>
+
+    <StatusAlert Message="@errorMessage" IsError="true" />
+    <StatusAlert Message="@successMessage" IsError="false" />
+
+    @if (isLoading)
+    {
+        <div class="admin-glass-card p-4">
+            <LoadingSpinner Message="Loading task details and comments..." />
+        </div>
+    }
+    else if (task is not null)
+    {
+        var canUpdateStatus = CanManageTask || task.AssignedToId == currentUserId;
+        var statusOptions = CanManageTask
+            ? Enum.GetValues<TaskItemStatus>()
+            : WorkspaceFormatters.GetAllowedEmployeeStatuses(task.Status);
+
+        <!-- Task Overview & Description -->
+        <section class="admin-glass-card p-3 p-md-4">
+            <div class="d-flex flex-column flex-lg-row align-items-lg-start justify-content-between gap-3 mb-3">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="oat-pill">
+                            <span class="tomato-dot"></span>
+                            <span>Task #@task.Id</span>
+                        </span>
+                        <span class="status-pill @WorkspaceFormatters.GetPriorityBadgeClass(task.Priority)">
+                            @task.Priority Priority
+                        </span>
+                        <span class="status-pill @WorkspaceFormatters.GetTaskStatusBadgeClass(task.Status)">
+                            @WorkspaceFormatters.GetTaskStatusLabel(task.Status)
+                        </span>
+                        @if (WorkspaceFormatters.IsOverdue(task))
+                        {
+                            <span class="status-pill badge-tomato">Overdue</span>
+                        }
+                    </div>
+                    <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">@task.Title</h1>
+                    <div class="small" style="color: var(--text-muted);">
+                        Project:
+                        <a href="@($"projects/{task.ProjectId}")" class="fw-semibold" style="color: var(--forest-green);">
+                            @task.ProjectName
+                        </a>
+                    </div>
+                </div>
+
+                @if (CanManageTask)
+                {
+                    <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                        <button type="button" class="btn-oat-outline py-2 px-3" @onclick="() => editorOpen = true" disabled="@isBusy">
+                            Edit / Assign
+                        </button>
+                        @if (confirmDeleteTask)
+                        {
+                            <button type="button" class="btn-action-danger py-2 px-3" disabled="@isBusy" @onclick="ConfirmDeleteTaskAsync">
+                                Confirm Delete
+                            </button>
+                            <button type="button" class="btn-action-sm py-2 px-3" disabled="@isBusy" @onclick="() => confirmDeleteTask = false">
+                                Cancel
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn-action-danger py-2 px-3" @onclick="() => confirmDeleteTask = true" disabled="@isBusy">
+                                Delete
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="p-3 rounded-4 mb-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                <div class="meta-label">Description</div>
+                <div class="small" style="color: var(--text-ink); white-space: pre-wrap; line-height: 1.6;">
+                    @(string.IsNullOrWhiteSpace(task.Description)
+                        ? "No description provided for this task."
+                        : task.Description)
+                </div>
+            </div>
+
+            <div class="row g-3 align-items-end">
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Assignee</div>
+                    <div class="small fw-semibold">@(string.IsNullOrWhiteSpace(task.AssignedToName) ? "Unassigned" : task.AssignedToName)</div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Assigned By</div>
+                    <div class="small fw-semibold">@task.CreatedByName</div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Due Date</div>
+                    <div class="small fw-semibold">
+                        @(task.DueDate.HasValue ? task.DueDate.Value.ToString("MMM dd, yyyy") : "No due date")
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Created</div>
+                    <div class="small">@task.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm")</div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="small fw-semibold mb-1" style="color: var(--text-muted);">Last Updated</div>
+                    <div class="small">
+                        @(task.UpdatedAt.HasValue
+                            ? task.UpdatedAt.Value.ToLocalTime().ToString("MMM dd, yyyy HH:mm")
+                            : "Not updated yet")
+                    </div>
+                </div>
+                <div class="col-12 col-md-4 col-lg-2">
+                    <label for="page-detail-status" class="small fw-semibold mb-1 d-block" style="color: var(--forest-green);">
+                        Update Status
+                    </label>
+                    @if (canUpdateStatus && !(isEmployee && task.Status == TaskItemStatus.Completed))
+                    {
+                        <select id="page-detail-status"
+                                class="form-select admin-filter-select w-100 py-1 px-2"
+                                style="font-size: 0.85rem;"
+                                value="@task.Status"
+                                disabled="@isBusy"
+                                @onchange="HandleStatusChangeAsync">
+                            @foreach (var opt in statusOptions)
+                            {
+                                <option value="@opt">@WorkspaceFormatters.GetTaskStatusLabel(opt)</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <span class="status-pill @WorkspaceFormatters.GetTaskStatusBadgeClass(task.Status)">
+                            @WorkspaceFormatters.GetTaskStatusLabel(task.Status)
+                        </span>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Comments Section -->
+        <section class="admin-glass-card p-3 p-md-4">
+            <h2 class="h5 fw-bold mb-3" style="color: var(--forest-green);">
+                Comments (@comments.Count)
+            </h2>
+
+            <EditForm Model="@commentModel" OnValidSubmit="HandleAddCommentAsync" class="mb-4">
+                <DataAnnotationsValidator />
+                <div class="d-flex flex-column gap-2">
+                    <InputTextArea @bind-Value="commentModel.Comment"
+                                   rows="2"
+                                   class="form-control admin-filter-input w-100"
+                                   placeholder="Write a comment or progress note..."
+                                   disabled="@isBusy" />
+                    <ValidationMessage For="@(() => commentModel.Comment)" class="text-danger small d-block" />
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn-forest py-2 px-4" disabled="@isBusy">
+                            @(isBusy ? "Posting..." : "Post Comment")
+                        </button>
+                    </div>
+                </div>
+            </EditForm>
+
+            @if (comments.Count == 0)
+            {
+                <div class="admin-empty-state py-3">
+                    No comments on this task yet.
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var comment in comments)
+                    {
+                        <div class="p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                <div>
+                                    <span class="fw-semibold small" style="color: var(--forest-green);">@comment.AuthorName</span>
+                                    <span class="small ms-2" style="color: var(--text-muted);">
+                                        @comment.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm")
+                                    </span>
+                                </div>
+                                @if (CanDeleteComment(comment))
+                                {
+                                    <button type="button"
+                                            class="btn-action-danger"
+                                            disabled="@isBusy"
+                                            @onclick="() => HandleDeleteCommentAsync(comment.Id)">
+                                        Delete
+                                    </button>
+                                }
+                            </div>
+                            <div class="small" style="color: var(--text-ink); white-space: pre-wrap;">@comment.Comment</div>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>
+
+<TaskEditorModal IsOpen="@editorOpen"
+                 EditingTask="@task"
+                 AvailableProjects="@(taskProject is not null ? [taskProject] : [])"
+                 OnClose="() => editorOpen = false"
+                 OnTaskSaved="HandleTaskSavedAsync" />
+
+@code {
+    [Parameter]
+    public int TaskId { get; set; }
+
+    private TaskModel? task;
+    private ProjectModel? taskProject;
+    private readonly List<TaskCommentModel> comments = [];
+    private CreateTaskCommentModel commentModel = new();
+
+    private int loadedId;
+    private int currentUserId;
+    private bool isAdmin;
+    private bool isManager;
+    private bool isEmployee;
+    private bool isLoading = true;
+    private bool isBusy;
+    private bool confirmDeleteTask;
+    private bool editorOpen;
+    private string? errorMessage;
+    private string? successMessage;
+
+    private bool CanManageTask =>
+        task is not null &&
+        (isAdmin || (isManager && taskProject is not null && taskProject.CreatedById == currentUserId));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedId == TaskId)
+        {
+            return;
+        }
+
+        loadedId = TaskId;
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        int.TryParse(authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out currentUserId);
+        isAdmin = authState.User.IsInRole(nameof(UserRole.Admin));
+        isManager = authState.User.IsInRole(nameof(UserRole.Manager));
+        isEmployee = !isAdmin && !isManager;
+
+        await LoadDetailsAsync();
+    }
+
+    private async Task LoadDetailsAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        confirmDeleteTask = false;
+
+        try
+        {
+            var taskCall = TaskService.GetTaskByIdAsync(TaskId);
+            var commentsCall = TaskService.GetCommentsAsync(TaskId);
+            await Task.WhenAll(taskCall, commentsCall);
+
+            if (!taskCall.Result.IsSuccess || taskCall.Result.Data is null)
+            {
+                task = null;
+                errorMessage = taskCall.Result.ErrorMessage ?? "Unable to load task details.";
+                return;
+            }
+
+            task = taskCall.Result.Data;
+
+            if (isAdmin || isManager)
+            {
+                var projResult = await ProjectService.GetProjectByIdAsync(task.ProjectId);
+                taskProject = projResult.IsSuccess ? projResult.Data : null;
+            }
+
+            comments.Clear();
+            if (commentsCall.Result.IsSuccess && commentsCall.Result.Data is not null)
+            {
+                comments.AddRange(commentsCall.Result.Data);
+            }
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleStatusChangeAsync(ChangeEventArgs args)
+    {
+        if (task is null ||
+            !Enum.TryParse<TaskItemStatus>(args.Value?.ToString(), out var newStatus) ||
+            newStatus == task.Status)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        successMessage = null;
+        isBusy = true;
+
+        try
+        {
+            var result = await TaskService.UpdateTaskStatusAsync(task.Id, newStatus);
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to update task status.";
+                return;
+            }
+
+            task = result.Data;
+            successMessage = $"Status updated to {WorkspaceFormatters.GetTaskStatusLabel(result.Data.Status)}.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task HandleTaskSavedAsync(TaskModel updatedTask)
+    {
+        editorOpen = false;
+        task = updatedTask;
+        successMessage = $"Updated task \"{updatedTask.Title}\".";
+        await LoadDetailsAsync();
+    }
+
+    private async Task ConfirmDeleteTaskAsync()
+    {
+        if (task is null)
+        {
+            return;
+        }
+
+        isBusy = true;
+        errorMessage = null;
+
+        try
+        {
+            var result = await TaskService.DeleteTaskAsync(task.Id);
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to delete task.";
+                confirmDeleteTask = false;
+                return;
+            }
+
+            Navigation.NavigateTo("tasks", replace: true);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task HandleAddCommentAsync()
+    {
+        if (task is null)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        successMessage = null;
+        isBusy = true;
+
+        try
+        {
+            var result = await TaskService.AddCommentAsync(task.Id, commentModel);
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to add comment.";
+                return;
+            }
+
+            commentModel = new CreateTaskCommentModel();
+            var commentsCall = await TaskService.GetCommentsAsync(task.Id);
+            comments.Clear();
+            if (commentsCall.IsSuccess && commentsCall.Data is not null)
+            {
+                comments.AddRange(commentsCall.Data);
+            }
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task HandleDeleteCommentAsync(int commentId)
+    {
+        if (task is null)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        isBusy = true;
+
+        try
+        {
+            var result = await TaskService.DeleteCommentAsync(task.Id, commentId);
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to delete comment.";
+                return;
+            }
+
+            var commentsCall = await TaskService.GetCommentsAsync(task.Id);
+            comments.Clear();
+            if (commentsCall.IsSuccess && commentsCall.Data is not null)
+            {
+                comments.AddRange(commentsCall.Data);
+            }
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private bool CanDeleteComment(TaskCommentModel comment) =>
+        isAdmin || CanManageTask || (currentUserId > 0 && comment.UserId == currentUserId);
+}
