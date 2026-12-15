@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ProjectTaskManagement.API")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+190be72b99585965b9edd7788eae852415fe586a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+95535e3e7e7134dfd51973bbb2ee0ea4fe2b0d26")]
 [assembly: System.Reflection.AssemblyProductAttribute("ProjectTaskManagement.API")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ProjectTaskManagement.API")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -5,8 +5,10 @@ namespace ProjectTaskManagement.Core.Interfaces;
 public interface ITaskRepository
 {
     Task<TaskEntity?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<TaskEntity?> GetByIdForUpdateAsync(int id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<TaskEntity>> GetByProjectIdAsync(int projectId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<TaskEntity>> GetByAssigneeIdAsync(int userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TaskEntity>> GetByManagerIdAsync(int managerId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<TaskEntity>> GetAllAsync(CancellationToken cancellationToken = default);
     Task AddAsync(TaskEntity task, CancellationToken cancellationToken = default);
     void Update(TaskEntity task);

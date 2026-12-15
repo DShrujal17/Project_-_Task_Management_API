@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProjectTaskManagement.API.Authorization;
 using ProjectTaskManagement.API.Extensions;
-using ProjectTaskManagement.Core.Enums;
 using ProjectTaskManagement.Services.DTOs.Projects;
 using ProjectTaskManagement.Services.Interfaces;
 
@@ -24,7 +23,7 @@ public class ProjectsController : ControllerBase
     [ProducesResponseType(typeof(IReadOnlyList<ProjectDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetProjects(CancellationToken cancellationToken)
     {
-        if (!TryGetCurrentUser(out var userId, out var userRole))
+        if (!User.TryGetCurrentUser(out var userId, out var userRole))
         {
             return Unauthorized();
         }
@@ -39,7 +38,7 @@ public class ProjectsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetProjectById(int id, CancellationToken cancellationToken)
     {
-        if (!TryGetCurrentUser(out var userId, out var userRole))
+        if (!User.TryGetCurrentUser(out var userId, out var userRole))
         {
             return Unauthorized();
         }
@@ -57,7 +56,7 @@ public class ProjectsController : ControllerBase
         [FromBody] CreateProjectRequestDto request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetCurrentUser(out var userId, out var userRole))
+        if (!User.TryGetCurrentUser(out var userId, out var userRole))
         {
             return Unauthorized();
         }
@@ -82,7 +81,7 @@ public class ProjectsController : ControllerBase
         [FromBody] UpdateProjectRequestDto request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetCurrentUser(out var userId, out var userRole))
+        if (!User.TryGetCurrentUser(out var userId, out var userRole))
         {
             return Unauthorized();
         }
@@ -98,7 +97,7 @@ public class ProjectsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteProject(int id, CancellationToken cancellationToken)
     {
-        if (!TryGetCurrentUser(out var userId, out var userRole))
+        if (!User.TryGetCurrentUser(out var userId, out var userRole))
         {
             return Unauthorized();
         }
@@ -114,7 +113,7 @@ public class ProjectsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetProjectMembers(int projectId, CancellationToken cancellationToken)
     {
-        if (!TryGetCurrentUser(out var userId, out var userRole))
+        if (!User.TryGetCurrentUser(out var userId, out var userRole))
         {
             return Unauthorized();
         }
@@ -135,7 +134,7 @@ public class ProjectsController : ControllerBase
         [FromBody] AddProjectMemberRequestDto request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetCurrentUser(out var userId, out var userRole))
+        if (!User.TryGetCurrentUser(out var userId, out var userRole))
         {
             return Unauthorized();
         }
@@ -160,18 +159,12 @@ public class ProjectsController : ControllerBase
         int userId,
         CancellationToken cancellationToken)
     {
-        if (!TryGetCurrentUser(out var currentUserId, out var currentUserRole))
+        if (!User.TryGetCurrentUser(out var currentUserId, out var currentUserRole))
         {
             return Unauthorized();
         }
 
         var result = await _projectService.RemoveProjectMemberAsync(projectId, userId, currentUserId, currentUserRole, cancellationToken);
         return result.IsSuccess ? NoContent() : this.ToErrorActionResult(result);
-    }
-
-    private bool TryGetCurrentUser(out int userId, out UserRole userRole)
-    {
-        userRole = default;
-        return User.TryGetUserId(out userId) && User.TryGetUserRole(out userRole);
     }
 }

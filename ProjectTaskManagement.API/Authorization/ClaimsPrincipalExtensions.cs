@@ -16,4 +16,10 @@ public static class ClaimsPrincipalExtensions
         var value = user.FindFirstValue(ClaimTypes.Role);
         return Enum.TryParse(value, ignoreCase: false, out role);
     }
+
+    public static bool TryGetCurrentUser(this ClaimsPrincipal user, out int userId, out UserRole role)
+    {
+        role = default;
+        return user.TryGetUserId(out userId) && user.TryGetUserRole(out role);
+    }
 }
