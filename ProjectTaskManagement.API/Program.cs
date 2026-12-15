@@ -90,6 +90,22 @@ builder.Services.AddAuthorization(options =>
         policy.RequireRole(RoleNames.Admin, RoleNames.Manager, RoleNames.Employee));
 });
 
+const string blazorCorsPolicy = "BlazorClient";
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(blazorCorsPolicy, policy =>
+    {
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        }
+    });
+});
+
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -110,6 +126,8 @@ else
 {
     app.UseHttpsRedirection();
 }
+
+app.UseCors(blazorCorsPolicy);
 
 app.UseAuthentication();
 app.UseMiddleware<MustChangePasswordMiddleware>();
