@@ -6,6 +6,7 @@ namespace ProjectTaskManagement.Core.Interfaces;
 public interface IProjectRepository
 {
     Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<Project?> GetByIdForUpdateAsync(int id, CancellationToken cancellationToken = default);
     Task<Project?> GetByIdWithMembersAsync(int id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Project>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Project>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);
