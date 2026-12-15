@@ -42,6 +42,16 @@ public class ProjectRepository : IProjectRepository
             .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
 
+    public async Task<Project?> GetByIdWithTasksAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return await _context.Projects
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(p => p.Members)
+            .Include(p => p.Tasks)
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Project>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await _context.Projects
@@ -53,12 +63,37 @@ public class ProjectRepository : IProjectRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Project>> GetAllWithTasksAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Projects
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(p => p.Members)
+            .Include(p => p.Tasks)
+            .OrderByDescending(p => p.StartDate)
+            .ThenBy(p => p.Name)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Project>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
         return await _context.Projects
             .AsNoTracking()
             .Include(p => p.CreatedBy)
             .Include(p => p.Members)
+            .Where(p => p.CreatedById == userId || p.Members.Any(m => m.UserId == userId))
+            .OrderByDescending(p => p.StartDate)
+            .ThenBy(p => p.Name)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Project>> GetByUserIdWithTasksAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Projects
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(p => p.Members)
+            .Include(p => p.Tasks)
             .Where(p => p.CreatedById == userId || p.Members.Any(m => m.UserId == userId))
             .OrderByDescending(p => p.StartDate)
             .ThenBy(p => p.Name)

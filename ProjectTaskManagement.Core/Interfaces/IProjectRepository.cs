@@ -8,8 +8,11 @@ public interface IProjectRepository
     Task<Project?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
     Task<Project?> GetByIdForUpdateAsync(int id, CancellationToken cancellationToken = default);
     Task<Project?> GetByIdWithMembersAsync(int id, CancellationToken cancellationToken = default);
+    Task<Project?> GetByIdWithTasksAsync(int id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Project>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Project>> GetAllWithTasksAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Project>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Project>> GetByUserIdWithTasksAsync(int userId, CancellationToken cancellationToken = default);
     Task<bool> IsMemberAsync(int projectId, int userId, CancellationToken cancellationToken = default);
     Task<ProjectMember?> GetMemberAsync(int projectId, int userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<ProjectMember>> GetMembersAsync(int projectId, CancellationToken cancellationToken = default);

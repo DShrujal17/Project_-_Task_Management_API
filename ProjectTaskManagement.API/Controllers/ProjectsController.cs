@@ -167,4 +167,33 @@ public class ProjectsController : ControllerBase
         var result = await _projectService.RemoveProjectMemberAsync(projectId, userId, currentUserId, currentUserRole, cancellationToken);
         return result.IsSuccess ? NoContent() : this.ToErrorActionResult(result);
     }
+
+    [HttpGet("progress")]
+    [ProducesResponseType(typeof(IReadOnlyList<ProjectProgressDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetProjectsProgress(CancellationToken cancellationToken)
+    {
+        if (!User.TryGetCurrentUser(out var userId, out var userRole))
+        {
+            return Unauthorized();
+        }
+
+        var progress = await _projectService.GetProjectsProgressAsync(userId, userRole, cancellationToken);
+        return Ok(progress);
+    }
+
+    [HttpGet("{projectId:int}/progress")]
+    [ProducesResponseType(typeof(ProjectProgressDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetProjectProgress(int projectId, CancellationToken cancellationToken)
+    {
+        if (!User.TryGetCurrentUser(out var userId, out var userRole))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _projectService.GetProjectProgressByIdAsync(projectId, userId, userRole, cancellationToken);
+        return result.IsSuccess ? Ok(result.Data) : this.ToErrorActionResult(result);
+    }
 }

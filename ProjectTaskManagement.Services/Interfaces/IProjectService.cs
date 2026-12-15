@@ -14,4 +14,6 @@ public interface IProjectService
     Task<ServiceResult<IReadOnlyList<ProjectMemberDto>>> GetProjectMembersAsync(int projectId, int currentUserId, UserRole currentUserRole, CancellationToken cancellationToken = default);
     Task<ServiceResult<ProjectMemberDto>> AddProjectMemberAsync(int projectId, int currentUserId, UserRole currentUserRole, AddProjectMemberRequestDto request, CancellationToken cancellationToken = default);
     Task<ServiceResult> RemoveProjectMemberAsync(int projectId, int memberUserId, int currentUserId, UserRole currentUserRole, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ProjectProgressDto>> GetProjectsProgressAsync(int currentUserId, UserRole currentUserRole, CancellationToken cancellationToken = default);
+    Task<ServiceResult<ProjectProgressDto>> GetProjectProgressByIdAsync(int projectId, int currentUserId, UserRole currentUserRole, CancellationToken cancellationToken = default);
 }

@@ -265,6 +265,43 @@ public class ProjectService : IProjectService
         return ServiceResult.Success();
     }
 
+    public async Task<IReadOnlyList<ProjectProgressDto>> GetProjectsProgressAsync(
+        int currentUserId,
+        UserRole currentUserRole,
+        CancellationToken cancellationToken = default)
+    {
+        var projects = currentUserRole == UserRole.Admin
+            ? await _projectRepository.GetAllWithTasksAsync(cancellationToken)
+            : await _projectRepository.GetByUserIdWithTasksAsync(currentUserId, cancellationToken);
+
+        return projects.Select(p => p.ToProgressDto()).ToList();
+    }
+
+    public async Task<ServiceResult<ProjectProgressDto>> GetProjectProgressByIdAsync(
+        int projectId,
+        int currentUserId,
+        UserRole currentUserRole,
+        CancellationToken cancellationToken = default)
+    {
+        if (projectId <= 0)
+        {
+            return ServiceResult<ProjectProgressDto>.Fail(ServiceErrorType.Validation, "Project ID must be greater than zero.");
+        }
+
+        var project = await _projectRepository.GetByIdWithTasksAsync(projectId, cancellationToken);
+        if (project is null)
+        {
+            return ServiceResult<ProjectProgressDto>.Fail(ServiceErrorType.NotFound, "Project not found.");
+        }
+
+        if (!CanViewProject(project, currentUserId, currentUserRole))
+        {
+            return ServiceResult<ProjectProgressDto>.Fail(ServiceErrorType.Forbidden, "You are not authorized to view progress for this project.");
+        }
+
+        return ServiceResult<ProjectProgressDto>.Success(project.ToProgressDto());
+    }
+
     private static bool CanViewProject(Project project, int currentUserId, UserRole currentUserRole)
     {
         return CanManageProject(project, currentUserId, currentUserRole)
