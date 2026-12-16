@@ -54,3 +54,6 @@ publish/
 # User-specific project settings
 *.csproj.user
 *.slnLaunch.user
+
+# Visual Studio Properties
+Properties/
