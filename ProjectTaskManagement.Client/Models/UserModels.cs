@@ -66,3 +66,12 @@ public class UpdateUserModel
 
     public bool IsActive { get; set; } = true;
 }
+
+public class DeactivateUserOptionsModel
+{
+    public int? ReassignProjectsToUserId { get; set; }
+    public bool RemoveOwnedProjects { get; set; }
+    public int? ReassignTasksToUserId { get; set; }
+    public bool UnassignTasks { get; set; }
+    public bool DeleteAssignedTasks { get; set; }
+}

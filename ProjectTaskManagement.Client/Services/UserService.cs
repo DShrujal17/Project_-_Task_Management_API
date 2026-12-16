@@ -10,6 +10,7 @@ public interface IUserService
     Task<ApiResult<CreateUserResultModel>> CreateUserAsync(CreateUserModel request, CancellationToken cancellationToken = default);
     Task<ApiResult<UserProfileModel>> UpdateUserAsync(int id, UpdateUserModel request, CancellationToken cancellationToken = default);
     Task<ApiResult> DeactivateUserAsync(int id, CancellationToken cancellationToken = default);
+    Task<ApiResult> DeactivateUserWithOptionsAsync(int id, DeactivateUserOptionsModel options, CancellationToken cancellationToken = default);
 }
 
 public class UserService : IUserService
@@ -72,5 +73,16 @@ public class UserService : IUserService
     public Task<ApiResult> DeactivateUserAsync(int id, CancellationToken cancellationToken = default)
     {
         return _apiClient.DeleteAsync($"api/users/{id}", cancellationToken);
+    }
+
+    public async Task<ApiResult> DeactivateUserWithOptionsAsync(
+        int id,
+        DeactivateUserOptionsModel options,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _apiClient.PostAsync<DeactivateUserOptionsModel, object>($"api/users/{id}/deactivate", options, cancellationToken);
+        return result.IsSuccess
+            ? ApiResult.Success(result.StatusCode)
+            : ApiResult.Failure(result.StatusCode, result.ErrorMessage ?? "Unable to deactivate user.");
     }
 }

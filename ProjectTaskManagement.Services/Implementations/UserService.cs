@@ -12,13 +12,19 @@ namespace ProjectTaskManagement.Services.Implementations;
 public class UserService : IUserService
 {
     private readonly IUserRepository _userRepository;
+    private readonly IProjectRepository _projectRepository;
+    private readonly ITaskRepository _taskRepository;
     private readonly IPasswordHasherService _passwordHasher;
 
     public UserService(
         IUserRepository userRepository,
+        IProjectRepository projectRepository,
+        ITaskRepository taskRepository,
         IPasswordHasherService passwordHasher)
     {
         _userRepository = userRepository;
+        _projectRepository = projectRepository;
+        _taskRepository = taskRepository;
         _passwordHasher = passwordHasher;
     }
 
@@ -176,6 +182,144 @@ public class UserService : IUserService
             await _userRepository.SaveChangesAsync(cancellationToken);
         }
 
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> DeactivateUserWithOptionsAsync(
+        int id,
+        int currentAdminId,
+        DeactivateUserOptionsDto options,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userRepository.GetByIdForUpdateAsync(id, cancellationToken);
+        if (user is null)
+        {
+            return ServiceResult.Fail(ServiceErrorType.NotFound, "User not found.");
+        }
+
+        if (id == currentAdminId)
+        {
+            return ServiceResult.Fail(
+                ServiceErrorType.Forbidden,
+                "You cannot deactivate your own account.");
+        }
+
+        if (user.Role == UserRole.Admin && user.IsActive)
+        {
+            var activeAdmins = await _userRepository.CountActiveAdminsAsync(cancellationToken);
+            if (activeAdmins <= 1)
+            {
+                return ServiceResult.Fail(
+                    ServiceErrorType.Validation,
+                    "Cannot deactivate the last active Admin.");
+            }
+        }
+
+        if (options.ReassignProjectsToUserId.HasValue)
+        {
+            if (options.ReassignProjectsToUserId.Value == id)
+            {
+                return ServiceResult.Fail(ServiceErrorType.Validation, "Cannot reassign projects to the user being deactivated.");
+            }
+
+            var targetManager = await _userRepository.GetByIdAsync(options.ReassignProjectsToUserId.Value, cancellationToken);
+            if (targetManager is null || !targetManager.IsActive ||
+                (targetManager.Role != UserRole.Manager && targetManager.Role != UserRole.Admin))
+            {
+                return ServiceResult.Fail(ServiceErrorType.Validation, "Target project owner must be an active Manager or Admin.");
+            }
+
+            var allProjects = await _projectRepository.GetAllAsync(cancellationToken);
+            foreach (var p in allProjects.Where(p => p.CreatedById == id))
+            {
+                var tracked = await _projectRepository.GetByIdForUpdateAsync(p.Id, cancellationToken);
+                if (tracked is not null)
+                {
+                    tracked.CreatedById = targetManager.Id;
+                }
+            }
+        }
+        else if (options.RemoveOwnedProjects)
+        {
+            var allProjects = await _projectRepository.GetAllAsync(cancellationToken);
+            foreach (var p in allProjects.Where(p => p.CreatedById == id))
+            {
+                var tracked = await _projectRepository.GetByIdForUpdateAsync(p.Id, cancellationToken);
+                if (tracked is not null)
+                {
+                    _projectRepository.Remove(tracked);
+                }
+            }
+        }
+
+        if (options.ReassignTasksToUserId.HasValue)
+        {
+            if (options.ReassignTasksToUserId.Value == id)
+            {
+                return ServiceResult.Fail(ServiceErrorType.Validation, "Cannot reassign tasks to the user being deactivated.");
+            }
+
+            var targetEmployee = await _userRepository.GetByIdAsync(options.ReassignTasksToUserId.Value, cancellationToken);
+            if (targetEmployee is null || !targetEmployee.IsActive || targetEmployee.Role != UserRole.Employee)
+            {
+                return ServiceResult.Fail(ServiceErrorType.Validation, "Target task assignee must be an active Employee.");
+            }
+
+            var assignedTasks = await _taskRepository.GetByAssigneeIdAsync(id, cancellationToken);
+            var addedProjectIds = new HashSet<int>();
+            foreach (var t in assignedTasks)
+            {
+                var tracked = await _taskRepository.GetByIdForUpdateAsync(t.Id, cancellationToken);
+                if (tracked is not null)
+                {
+                    tracked.AssignedToId = targetEmployee.Id;
+                    tracked.UpdatedAt = DateTime.UtcNow;
+
+                    if (addedProjectIds.Add(tracked.ProjectId) &&
+                        !await _projectRepository.IsMemberAsync(tracked.ProjectId, targetEmployee.Id, cancellationToken))
+                    {
+                        await _projectRepository.AddMemberAsync(new ProjectMember
+                        {
+                            ProjectId = tracked.ProjectId,
+                            UserId = targetEmployee.Id,
+                            JoinedAt = DateTime.UtcNow
+                        }, cancellationToken);
+                    }
+                }
+            }
+        }
+        else if (options.DeleteAssignedTasks)
+        {
+            var assignedTasks = await _taskRepository.GetByAssigneeIdAsync(id, cancellationToken);
+            foreach (var t in assignedTasks)
+            {
+                var tracked = await _taskRepository.GetByIdForUpdateAsync(t.Id, cancellationToken);
+                if (tracked is not null)
+                {
+                    _taskRepository.Remove(tracked);
+                }
+            }
+        }
+        else if (options.UnassignTasks)
+        {
+            var assignedTasks = await _taskRepository.GetByAssigneeIdAsync(id, cancellationToken);
+            foreach (var t in assignedTasks)
+            {
+                var tracked = await _taskRepository.GetByIdForUpdateAsync(t.Id, cancellationToken);
+                if (tracked is not null)
+                {
+                    tracked.AssignedToId = null;
+                    tracked.UpdatedAt = DateTime.UtcNow;
+                }
+            }
+        }
+
+        if (user.IsActive)
+        {
+            user.IsActive = false;
+        }
+
+        await _userRepository.SaveChangesAsync(cancellationToken);
         return ServiceResult.Success();
     }
 

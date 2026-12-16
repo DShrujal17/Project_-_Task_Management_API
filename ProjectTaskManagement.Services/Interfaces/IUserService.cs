@@ -10,4 +10,5 @@ public interface IUserService
     Task<ServiceResult<CreateUserResponseDto>> CreateUserAsync(CreateUserRequestDto request, CancellationToken cancellationToken = default);
     Task<ServiceResult<UserDto>> UpdateUserAsync(int id, int currentAdminId, UpdateUserRequestDto request, CancellationToken cancellationToken = default);
     Task<ServiceResult> DeactivateUserAsync(int id, int currentAdminId, CancellationToken cancellationToken = default);
+    Task<ServiceResult> DeactivateUserWithOptionsAsync(int id, int currentAdminId, DeactivateUserOptionsDto options, CancellationToken cancellationToken = default);
 }

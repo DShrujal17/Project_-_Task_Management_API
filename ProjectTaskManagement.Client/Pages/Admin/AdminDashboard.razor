@@ -206,24 +206,12 @@
                                             <button type="button" class="btn-action-sm" @onclick="() => OpenEditUserModal(user)">
                                                 Edit
                                             </button>
-                                            @if (confirmDeactivateUserId == user.Id)
-                                            {
-                                                <button type="button" class="btn-action-danger" disabled="@isBusyAction" @onclick="() => ConfirmDeactivateUserAsync(user)">
-                                                    Confirm
-                                                </button>
-                                                <button type="button" class="btn-action-sm" disabled="@isBusyAction" @onclick="() => confirmDeactivateUserId = null">
-                                                    Cancel
-                                                </button>
-                                            }
-                                            else
-                                            {
-                                                <button type="button"
-                                                        class="btn-action-danger"
-                                                        disabled="@(!user.IsActive || (currentAdminId.HasValue && user.Id == currentAdminId.Value))"
-                                                        @onclick="() => confirmDeactivateUserId = user.Id">
-                                                    Deactivate
-                                                </button>
-                                            }
+                                            <button type="button"
+                                                    class="btn-action-danger"
+                                                    disabled="@(!user.IsActive || (currentAdminId.HasValue && user.Id == currentAdminId.Value))"
+                                                    @onclick="() => OpenDeactivateUserModal(user)">
+                                                Deactivate
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -438,6 +426,12 @@
                  OnUserCreated="HandleUserCreatedAsync"
                  OnUserUpdated="HandleUserUpdatedAsync" />
 
+<DeactivateUserModal IsOpen="@deactivateModalOpen"
+                     TargetUser="@deactivatingUser"
+                     AllUsers="@users"
+                     OnClose="() => deactivateModalOpen = false"
+                     OnUserDeactivated="HandleUserDeactivatedAsync" />
+
 <ProjectEditorModal IsOpen="@projectModalOpen"
                     EditingProject="@editingProject"
                     OnClose="() => projectModalOpen = false"
@@ -610,6 +604,22 @@
     {
         editingUser = user;
         userModalOpen = true;
+    }
+
+    private bool deactivateModalOpen;
+    private UserProfileModel? deactivatingUser;
+
+    private void OpenDeactivateUserModal(UserProfileModel user)
+    {
+        deactivatingUser = user;
+        deactivateModalOpen = true;
+    }
+
+    private async Task HandleUserDeactivatedAsync(UserProfileModel deactivatedUser)
+    {
+        deactivateModalOpen = false;
+        successMessage = $"Deactivated {deactivatedUser.FullName}.";
+        await LoadDashboardAsync();
     }
 
     private async Task HandleUserCreatedAsync(CreateUserResultModel result)

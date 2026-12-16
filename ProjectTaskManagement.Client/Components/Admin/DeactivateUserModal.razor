@@ -1,0 +1,205 @@
+@inject IUserService UserService
+
+@if (IsOpen && TargetUser is not null)
+{
+    <div class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deactivate-modal-title">
+        <div class="admin-modal-panel" style="max-width: 540px;">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                    <div class="oat-pill mb-2">
+                        <span class="tomato-dot"></span>
+                        <span>Deactivate Account</span>
+                    </div>
+                    <h2 id="deactivate-modal-title" class="h4 fw-bold mb-0" style="color: var(--forest-green);">
+                        Deactivate @TargetUser.FullName
+                    </h2>
+                    <div class="small" style="color: var(--text-muted);">
+                        @TargetUser.Role • @TargetUser.Email
+                    </div>
+                </div>
+                <button type="button" class="btn-action-sm" @onclick="CloseAsync" disabled="@isBusy">
+                    Close
+                </button>
+            </div>
+
+            <StatusAlert Message="@errorMessage" IsError="true" />
+
+            @if (TargetUser.Role == UserRole.Manager)
+            {
+                <div class="mb-3 p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                    <div class="fw-semibold small mb-2" style="color: var(--forest-green);">
+                        Owned Projects Action
+                    </div>
+                    <select class="form-select admin-filter-select w-100 mb-2" @bind="projectAction" disabled="@isBusy">
+                        <option value="reassign">Reassign owned projects to another active Manager</option>
+                        <option value="remove">Remove all owned projects</option>
+                        <option value="keep">Keep projects as-is</option>
+                    </select>
+
+                    @if (projectAction == "reassign")
+                    {
+                        <select class="form-select admin-filter-select w-100" @bind="reassignProjectsToUserId" disabled="@isBusy">
+                            <option value="0">Select an active Manager...</option>
+                            @foreach (var mgr in EligibleManagers)
+                            {
+                                <option value="@mgr.Id">@mgr.FullName (@mgr.Email)</option>
+                            }
+                        </select>
+                    }
+                </div>
+            }
+
+            <div class="mb-4 p-3 rounded-4" style="background: rgba(245, 240, 230, 0.72); border: 1px solid rgba(35, 75, 56, 0.12);">
+                <div class="fw-semibold small mb-2" style="color: var(--forest-green);">
+                    Assigned Tasks Action
+                </div>
+                <select class="form-select admin-filter-select w-100 mb-2" @bind="taskAction" disabled="@isBusy">
+                    <option value="reassign">Reassign tasks to another active Employee</option>
+                    <option value="unassign">Unassign all tasks</option>
+                    <option value="delete">Remove/delete all assigned tasks</option>
+                    <option value="keep">Keep tasks as-is</option>
+                </select>
+
+                @if (taskAction == "reassign")
+                {
+                    <select class="form-select admin-filter-select w-100" @bind="reassignTasksToUserId" disabled="@isBusy">
+                        <option value="0">Select an active Employee...</option>
+                        @foreach (var emp in EligibleEmployees)
+                        {
+                            <option value="@emp.Id">@emp.FullName (@emp.Email)</option>
+                        }
+                    </select>
+                }
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn-oat-outline py-2 px-3" @onclick="CloseAsync" disabled="@isBusy">
+                    Cancel
+                </button>
+                <button type="button" class="btn-action-danger py-2 px-4" @onclick="ConfirmDeactivateAsync" disabled="@isBusy">
+                    @(isBusy ? "Deactivating..." : "Confirm Deactivate")
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string projectAction = "reassign";
+    private int reassignProjectsToUserId;
+    private string taskAction = "reassign";
+    private int reassignTasksToUserId;
+    private bool isBusy;
+    private string? errorMessage;
+    private bool wasOpen;
+    private int? lastTargetId;
+
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter]
+    public UserProfileModel? TargetUser { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<UserProfileModel> AllUsers { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback<UserProfileModel> OnUserDeactivated { get; set; }
+
+    private IReadOnlyList<UserProfileModel> EligibleManagers =>
+        AllUsers
+            .Where(u => u.IsActive &&
+                        TargetUser is not null &&
+                        u.Id != TargetUser.Id &&
+                        (u.Role == UserRole.Manager || u.Role == UserRole.Admin))
+            .OrderBy(u => u.Role == UserRole.Admin)
+            .ThenBy(u => u.FullName)
+            .ToList();
+
+    private IReadOnlyList<UserProfileModel> EligibleEmployees =>
+        AllUsers
+            .Where(u => u.IsActive &&
+                        TargetUser is not null &&
+                        u.Id != TargetUser.Id &&
+                        u.Role == UserRole.Employee)
+            .OrderBy(u => u.FullName)
+            .ToList();
+
+    protected override void OnParametersSet()
+    {
+        var currentTargetId = TargetUser?.Id;
+        if (IsOpen == wasOpen && currentTargetId == lastTargetId)
+        {
+            return;
+        }
+
+        wasOpen = IsOpen;
+        lastTargetId = currentTargetId;
+
+        if (!IsOpen || TargetUser is null)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        projectAction = TargetUser.Role == UserRole.Manager ? "reassign" : "keep";
+        reassignProjectsToUserId = 0;
+        taskAction = TargetUser.Role == UserRole.Employee ? "reassign" : "unassign";
+        reassignTasksToUserId = 0;
+    }
+
+    private async Task ConfirmDeactivateAsync()
+    {
+        if (TargetUser is null)
+        {
+            return;
+        }
+
+        errorMessage = null;
+
+        if (TargetUser.Role == UserRole.Manager && projectAction == "reassign" && reassignProjectsToUserId <= 0)
+        {
+            errorMessage = "Please select an active Manager to reassign owned projects, or choose another project option.";
+            return;
+        }
+
+        if (taskAction == "reassign" && reassignTasksToUserId <= 0)
+        {
+            errorMessage = "Please select an active Employee to reassign tasks, or choose another task option.";
+            return;
+        }
+
+        isBusy = true;
+        try
+        {
+            var options = new DeactivateUserOptionsModel
+            {
+                ReassignProjectsToUserId = TargetUser.Role == UserRole.Manager && projectAction == "reassign"
+                    ? reassignProjectsToUserId
+                    : null,
+                RemoveOwnedProjects = TargetUser.Role == UserRole.Manager && projectAction == "remove",
+                ReassignTasksToUserId = taskAction == "reassign" ? reassignTasksToUserId : null,
+                UnassignTasks = taskAction == "unassign",
+                DeleteAssignedTasks = taskAction == "delete"
+            };
+
+            var result = await UserService.DeactivateUserWithOptionsAsync(TargetUser.Id, options);
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to deactivate user.";
+                return;
+            }
+
+            await OnUserDeactivated.InvokeAsync(TargetUser);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

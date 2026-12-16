@@ -124,4 +124,24 @@ public class UsersController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpPost("{id:int}/deactivate")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeactivateUserWithOptions(
+        int id,
+        [FromBody] DeactivateUserOptionsDto options,
+        CancellationToken cancellationToken)
+    {
+        if (!User.TryGetUserId(out var currentAdminId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _userService.DeactivateUserWithOptionsAsync(id, currentAdminId, options, cancellationToken);
+        return result.IsSuccess ? NoContent() : this.ToErrorActionResult(result);
+    }
 }
