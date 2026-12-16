@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using ProjectTaskManagement.API.Authorization;
+using ProjectTaskManagement.API.BackgroundServices;
 using ProjectTaskManagement.API.Middleware;
 using ProjectTaskManagement.Infrastructure;
 using ProjectTaskManagement.Services;
@@ -14,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddHostedService<TaskDueNotificationBackgroundService>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options =>
 {

@@ -1,0 +1,56 @@
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rtifacts/
+
+# Visual Studio cache
+*.cache
+*.opendb
+*.VC.db
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+secrets.json
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# Node.js (if used)
+node_modules/
+dist/
+
+# Publish output
+publish/
+
+# User-specific project settings
+*.csproj.user
+*.slnLaunch.user

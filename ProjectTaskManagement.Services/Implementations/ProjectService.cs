@@ -12,13 +12,16 @@ public class ProjectService : IProjectService
 {
     private readonly IProjectRepository _projectRepository;
     private readonly IUserRepository _userRepository;
+    private readonly INotificationService _notificationService;
 
     public ProjectService(
         IProjectRepository projectRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        INotificationService notificationService)
     {
         _projectRepository = projectRepository;
         _userRepository = userRepository;
+        _notificationService = notificationService;
     }
 
     public async Task<IReadOnlyList<ProjectDto>> GetProjectsAsync(
@@ -221,6 +224,8 @@ public class ProjectService : IProjectService
 
         await _projectRepository.AddMemberAsync(member, cancellationToken);
         await _projectRepository.SaveChangesAsync(cancellationToken);
+
+        await _notificationService.NotifyProjectMemberAddedAsync(project, request.UserId, currentUserId, cancellationToken);
 
         member.User = targetUser;
         return ServiceResult<ProjectMemberDto>.Success(member.ToDto());

@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<ITaskCommentRepository, TaskCommentRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<AdminSeeder>();
 
         return services;

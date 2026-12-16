@@ -362,7 +362,11 @@
         try
         {
             var projectsTask = ProjectService.GetProjectsAsync();
-            var usersTask = isAdmin ? UserService.GetAllUsersAsync() : null;
+            var usersTask = isAdmin
+                ? UserService.GetAllUsersAsync()
+                : isManager
+                    ? UserService.GetEmployeesAsync()
+                    : null;
 
             if (usersTask is not null)
             {
@@ -400,7 +404,6 @@
             var memberTasks = projects.Select(async p => (Project: p, Result: await ProjectService.GetProjectMembersAsync(p.Id))).ToList();
             var memberResults = await Task.WhenAll(memberTasks);
 
-            var discoveredUsers = new Dictionary<int, UserProfileModel>();
             foreach (var (project, result) in memberResults)
             {
                 if (!result.IsSuccess || result.Data is null)
@@ -413,24 +416,7 @@
                 foreach (var member in result.Data)
                 {
                     memberships.Add(new MembershipRow($"{project.Id}:{member.UserId}", member, project.Name, canManage));
-
-                    if (!isAdmin && !discoveredUsers.ContainsKey(member.UserId))
-                    {
-                        discoveredUsers[member.UserId] = new UserProfileModel
-                        {
-                            Id = member.UserId,
-                            FullName = member.FullName,
-                            Email = member.Email,
-                            Role = member.Role,
-                            IsActive = true
-                        };
-                    }
                 }
-            }
-
-            if (!isAdmin)
-            {
-                candidateUsers.AddRange(discoveredUsers.Values.OrderBy(u => u.FullName));
             }
         }
         finally

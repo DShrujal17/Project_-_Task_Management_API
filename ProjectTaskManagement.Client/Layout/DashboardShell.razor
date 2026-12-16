@@ -17,15 +17,18 @@
                     </div>
                 </a>
 
-                <button type="button"
-                        class="admin-mobile-toggle"
-                        aria-label="Toggle workspace menu"
-                        aria-expanded="@mobileDrawerOpen"
-                        @onclick="ToggleMobileDrawer">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <NotificationBell />
+                    <button type="button"
+                            class="admin-mobile-toggle"
+                            aria-label="Toggle workspace menu"
+                            aria-expanded="@mobileDrawerOpen"
+                            @onclick="ToggleMobileDrawer">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                </div>
             </div>
 
             @if (mobileDrawerOpen)
@@ -136,6 +139,9 @@
 
             <!-- Main Content Area -->
             <main class="admin-main">
+                <div class="d-none d-lg-flex justify-content-end mb-3">
+                    <NotificationBell />
+                </div>
                 @ChildContent
             </main>
         </div>

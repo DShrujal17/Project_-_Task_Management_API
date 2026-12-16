@@ -15,17 +15,20 @@ public class TaskCommentService : ITaskCommentService
     private readonly ITaskRepository _taskRepository;
     private readonly IProjectRepository _projectRepository;
     private readonly IUserRepository _userRepository;
+    private readonly INotificationService _notificationService;
 
     public TaskCommentService(
         ITaskCommentRepository commentRepository,
         ITaskRepository taskRepository,
         IProjectRepository projectRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        INotificationService notificationService)
     {
         _commentRepository = commentRepository;
         _taskRepository = taskRepository;
         _projectRepository = projectRepository;
         _userRepository = userRepository;
+        _notificationService = notificationService;
     }
 
     public async Task<ServiceResult<IReadOnlyList<TaskCommentDto>>> GetCommentsByTaskIdAsync(
@@ -78,6 +81,12 @@ public class TaskCommentService : ITaskCommentService
 
         await _commentRepository.AddAsync(comment, cancellationToken);
         await _commentRepository.SaveChangesAsync(cancellationToken);
+
+        await _notificationService.NotifyTaskCommentAddedAsync(
+            taskAccess.Data!,
+            currentUserId,
+            author.FullName,
+            cancellationToken);
 
         comment.User = author;
         return ServiceResult<TaskCommentDto>.Success(comment.ToDto());

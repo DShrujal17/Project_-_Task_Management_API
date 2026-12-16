@@ -16,15 +16,18 @@ public class TaskService : ITaskService
     private readonly ITaskRepository _taskRepository;
     private readonly IProjectRepository _projectRepository;
     private readonly IUserRepository _userRepository;
+    private readonly INotificationService _notificationService;
 
     public TaskService(
         ITaskRepository taskRepository,
         IProjectRepository projectRepository,
-        IUserRepository userRepository)
+        IUserRepository userRepository,
+        INotificationService notificationService)
     {
         _taskRepository = taskRepository;
         _projectRepository = projectRepository;
         _userRepository = userRepository;
+        _notificationService = notificationService;
     }
 
     public async Task<ServiceResult<IReadOnlyList<TaskDto>>> GetTasksAsync(
@@ -172,6 +175,8 @@ public class TaskService : ITaskService
         await _taskRepository.AddAsync(task, cancellationToken);
         await _taskRepository.SaveChangesAsync(cancellationToken);
 
+        await _notificationService.NotifyTaskAssignedAsync(task, currentUserId, project.Name, cancellationToken);
+
         task.Project = project;
         task.CreatedBy = creator;
         task.AssignedTo = assigneeResult.Data;
@@ -213,6 +218,10 @@ public class TaskService : ITaskService
             return ServiceResult<TaskDto>.Fail(assigneeResult.ErrorType, assigneeResult.ErrorMessage!);
         }
 
+        var previousAssigneeId = task.AssignedToId;
+        var previousPriority = task.Priority;
+        var previousStatus = task.Status;
+
         task.Title = request.Title.Trim();
         task.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         task.AssignedToId = request.AssignedToId;
@@ -223,7 +232,31 @@ public class TaskService : ITaskService
 
         await _taskRepository.SaveChangesAsync(cancellationToken);
 
+        if (task.AssignedToId.HasValue && task.AssignedToId != previousAssigneeId)
+        {
+            await _notificationService.NotifyTaskAssignedAsync(task, currentUserId, task.Project?.Name, cancellationToken);
+        }
+
+        var changes = new List<string>();
+        if (previousStatus != task.Status)
+        {
+            changes.Add($"Status changed from {previousStatus} to {task.Status}");
+        }
+        if (previousPriority != task.Priority)
+        {
+            changes.Add($"Priority changed from {previousPriority} to {task.Priority}");
+        }
+        if (changes.Count > 0)
+        {
+            await _notificationService.NotifyTaskStatusOrPriorityChangedAsync(
+                task,
+                currentUserId,
+                string.Join("; ", changes) + ".",
+                cancellationToken);
+        }
+
         task.AssignedTo = assigneeResult.Data;
+
         return ServiceResult<TaskDto>.Success(task.ToDto());
     }
 
@@ -263,9 +296,16 @@ public class TaskService : ITaskService
 
         if (task.Status != request.Status)
         {
+            var previousStatus = task.Status;
             task.Status = request.Status;
             task.UpdatedAt = DateTime.UtcNow;
             await _taskRepository.SaveChangesAsync(cancellationToken);
+
+            await _notificationService.NotifyTaskStatusOrPriorityChangedAsync(
+                task,
+                currentUserId,
+                $"Status changed from {previousStatus} to {task.Status}.",
+                cancellationToken);
         }
 
         return ServiceResult<TaskDto>.Success(task.ToDto());

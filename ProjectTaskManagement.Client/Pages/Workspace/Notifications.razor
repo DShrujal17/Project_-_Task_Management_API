@@ -1,0 +1,232 @@
+@page "/notifications"
+@layout WorkspaceLayout
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@inject INotificationService NotificationService
+@inject NavigationManager Navigation
+
+<PageTitle>Notifications - TaskFlow</PageTitle>
+
+<div class="d-flex flex-column gap-4">
+    <section class="admin-glass-card p-3 p-md-4">
+        <div class="admin-section-header">
+            <div>
+                <div class="oat-pill mb-2">
+                    <span class="tomato-dot"></span>
+                    <span>Activity Feed</span>
+                </div>
+                <h1 class="h3 fw-bold mb-1" style="color: var(--forest-green);">Notifications</h1>
+                <p class="small mb-0" style="color: var(--text-muted);">
+                    Stay updated on task assignments, status/priority updates, due dates, team additions, and comments.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @if (NotificationService.UnreadCount > 0)
+                {
+                    <button type="button" class="btn-forest py-2 px-3" @onclick="MarkAllAsReadAsync" disabled="@isBusy">
+                        Mark All Read
+                    </button>
+                }
+                <button type="button" class="btn-oat-outline py-2 px-3" @onclick="LoadNotificationsAsync" disabled="@isLoading">
+                    @(isLoading ? "Refreshing..." : "Refresh")
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <StatusAlert Message="@errorMessage" IsError="true" />
+    <StatusAlert Message="@successMessage" IsError="false" />
+
+    <section class="admin-glass-card p-3 p-md-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div class="d-flex gap-2">
+                <button type="button"
+                        class="@(!unreadOnly ? "btn-forest" : "btn-oat-outline") py-1 px-3"
+                        @onclick="() => SetFilterAsync(false)">
+                    All
+                </button>
+                <button type="button"
+                        class="@(unreadOnly ? "btn-forest" : "btn-oat-outline") py-1 px-3"
+                        @onclick="() => SetFilterAsync(true)">
+                    Unread (@NotificationService.UnreadCount)
+                </button>
+            </div>
+        </div>
+
+        @if (isLoading)
+        {
+            <LoadingSpinner Message="Loading notifications..." />
+        }
+        else if (notifications.Count == 0)
+        {
+            <div class="admin-empty-state">
+                @(unreadOnly ? "You have no unread notifications." : "No notifications yet.")
+            </div>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-2">
+                @foreach (var item in notifications)
+                {
+                    <div class="p-3 rounded-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3"
+                         style="background: @(item.IsRead ? "rgba(245, 240, 230, 0.65)" : "rgba(255, 99, 71, 0.08)"); border: 1px solid @(item.IsRead ? "rgba(35, 75, 56, 0.12)" : "rgba(255, 99, 71, 0.30)");">
+                        <div style="cursor: pointer;" @onclick="() => OpenNotificationAsync(item)">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                @if (!item.IsRead)
+                                {
+                                    <span class="status-pill badge-tomato">Unread</span>
+                                }
+                                <span class="fw-bold" style="color: var(--forest-green);">@item.Title</span>
+                                <span class="small" style="color: var(--text-muted);">
+                                    @item.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm")
+                                </span>
+                            </div>
+                            <div class="small" style="color: var(--text-ink);">@item.Message</div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            @if (!item.IsRead)
+                            {
+                                <button type="button" class="btn-action-sm" disabled="@isBusy" @onclick="() => MarkAsReadAsync(item)">
+                                    Mark Read
+                                </button>
+                            }
+                            @if (item.TaskId is > 0 || item.ProjectId is > 0)
+                            {
+                                <button type="button" class="btn-forest py-1 px-3" style="font-size: 0.82rem;" @onclick="() => OpenNotificationAsync(item)">
+                                    Open →
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private readonly List<NotificationModel> notifications = [];
+    private bool unreadOnly;
+    private bool isLoading = true;
+    private bool isBusy;
+    private string? errorMessage;
+    private string? successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(LoadNotificationsAsync(), NotificationService.RefreshUnreadCountAsync());
+    }
+
+    private async Task SetFilterAsync(bool onlyUnread)
+    {
+        if (unreadOnly == onlyUnread)
+        {
+            return;
+        }
+
+        unreadOnly = onlyUnread;
+        await LoadNotificationsAsync();
+    }
+
+    private async Task LoadNotificationsAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            var result = await NotificationService.GetNotificationsAsync(unreadOnly: unreadOnly);
+            notifications.Clear();
+
+            if (!result.IsSuccess || result.Data is null)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to load notifications.";
+                return;
+            }
+
+            notifications.AddRange(result.Data);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task MarkAsReadAsync(NotificationModel item)
+    {
+        isBusy = true;
+        errorMessage = null;
+
+        try
+        {
+            var result = await NotificationService.MarkAsReadAsync(item.Id);
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to mark notification as read.";
+                return;
+            }
+
+            item.IsRead = true;
+            if (unreadOnly)
+            {
+                notifications.Remove(item);
+            }
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task MarkAllAsReadAsync()
+    {
+        isBusy = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            var result = await NotificationService.MarkAllAsReadAsync();
+            if (!result.IsSuccess)
+            {
+                errorMessage = result.ErrorMessage ?? "Unable to mark all notifications as read.";
+                return;
+            }
+
+            foreach (var item in notifications)
+            {
+                item.IsRead = true;
+            }
+
+            if (unreadOnly)
+            {
+                notifications.Clear();
+            }
+
+            successMessage = "All notifications marked as read.";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task OpenNotificationAsync(NotificationModel item)
+    {
+        if (!item.IsRead)
+        {
+            await NotificationService.MarkAsReadAsync(item.Id);
+            item.IsRead = true;
+        }
+
+        if (item.TaskId is > 0)
+        {
+            Navigation.NavigateTo($"tasks/{item.TaskId.Value}");
+        }
+        else if (item.ProjectId is > 0)
+        {
+            Navigation.NavigateTo($"projects/{item.ProjectId.Value}");
+        }
+    }
+}

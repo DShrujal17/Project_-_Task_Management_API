@@ -5,6 +5,7 @@ namespace ProjectTaskManagement.Client.Services;
 public interface IUserService
 {
     Task<ApiResult<IReadOnlyList<UserProfileModel>>> GetAllUsersAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult<IReadOnlyList<UserProfileModel>>> GetEmployeesAsync(CancellationToken cancellationToken = default);
     Task<ApiResult<UserProfileModel>> GetUserByIdAsync(int id, CancellationToken cancellationToken = default);
     Task<ApiResult<CreateUserResultModel>> CreateUserAsync(CreateUserModel request, CancellationToken cancellationToken = default);
     Task<ApiResult<UserProfileModel>> UpdateUserAsync(int id, UpdateUserModel request, CancellationToken cancellationToken = default);
@@ -23,6 +24,11 @@ public class UserService : IUserService
     public Task<ApiResult<IReadOnlyList<UserProfileModel>>> GetAllUsersAsync(CancellationToken cancellationToken = default)
     {
         return _apiClient.GetAsync<IReadOnlyList<UserProfileModel>>("api/users", cancellationToken);
+    }
+
+    public Task<ApiResult<IReadOnlyList<UserProfileModel>>> GetEmployeesAsync(CancellationToken cancellationToken = default)
+    {
+        return _apiClient.GetAsync<IReadOnlyList<UserProfileModel>>("api/users/employees", cancellationToken);
     }
 
     public Task<ApiResult<UserProfileModel>> GetUserByIdAsync(int id, CancellationToken cancellationToken = default)
