@@ -43,7 +43,14 @@
 
                     <div class="admin-drawer-divider my-2"></div>
 
-                    <a class="admin-nav-link" href="change-password" @onclick="CloseMobileDrawer">Change Password</a>
+                    <AuthorizeView>
+                        <Authorized>
+                            @if (!context.User.IsInRole(nameof(UserRole.Admin)))
+                            {
+                                <a class="admin-nav-link" href="change-password" @onclick="CloseMobileDrawer">Change Password</a>
+                            }
+                        </Authorized>
+                    </AuthorizeView>
                     <a class="admin-nav-link" href="" @onclick="CloseMobileDrawer">Public Home</a>
                     <button type="button" class="admin-logout-btn mt-2 w-100" @onclick="HandleLogoutAsync">
                         Logout
@@ -127,7 +134,14 @@
                     </AuthorizeView>
 
                     <div class="d-flex flex-column gap-1 mb-2">
-                        <a class="admin-secondary-link" href="change-password">Change Password</a>
+                        <AuthorizeView>
+                            <Authorized>
+                                @if (!context.User.IsInRole(nameof(UserRole.Admin)))
+                                {
+                                    <a class="admin-secondary-link" href="change-password">Change Password</a>
+                                }
+                            </Authorized>
+                        </AuthorizeView>
                         <a class="admin-secondary-link" href="">Public Home</a>
                     </div>
 

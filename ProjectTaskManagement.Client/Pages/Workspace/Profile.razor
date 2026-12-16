@@ -127,7 +127,10 @@
                         }
                         else
                         {
-                            <a class="btn-forest py-2 px-3" href="change-password">Change Password</a>
+                            @if (!isAdmin)
+                            {
+                                <a class="btn-forest py-2 px-3" href="change-password">Change Password</a>
+                            }
                             <a class="btn-oat-outline py-2 px-3" href="@dashboardRoute">Dashboard</a>
                             <button type="button" class="btn-action-danger py-2 px-3" @onclick="HandleLogoutAsync" disabled="@isSaving">
                                 Logout
